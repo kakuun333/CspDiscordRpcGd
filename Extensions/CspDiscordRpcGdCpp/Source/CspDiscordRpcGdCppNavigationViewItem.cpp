@@ -1,6 +1,7 @@
 #include "CspDiscordRpcGdCppNavigationViewItem.h"
 
 #include "godot_cpp/core/class_db.hpp"
+#include "godot_cpp/core/math.hpp"
 
 namespace CspDiscordRpcGdCpp
 {
@@ -19,7 +20,7 @@ void CspDiscordRpcGdCppNavigationViewItem::Setup(const int32_t NewItemId, const 
     set_text_alignment(godot::HORIZONTAL_ALIGNMENT_LEFT);
     set_clip_text(true);
     set_focus_mode(godot::Control::FOCUS_NONE);
-    set_custom_minimum_size({ 40.0f, 40.0f });
+    set_custom_minimum_size({ CompactExtent, CompactExtent });
     add_theme_font_size_override("font_size", 14);
     ApplyVisualState();
 }
@@ -72,15 +73,19 @@ void CspDiscordRpcGdCppNavigationViewItem::ApplyVisualState()
     add_theme_color_override("font_focus_color", godot::Color::hex(0xe0e0e0ff));
 }
 
-godot::Ref<godot::StyleBoxFlat> CspDiscordRpcGdCppNavigationViewItem::CreateButtonStyle(const godot::Color& Color)
+godot::Ref<godot::StyleBoxFlat> CspDiscordRpcGdCppNavigationViewItem::CreateButtonStyle(const godot::Color& Color) const
 {
     godot::Ref<godot::StyleBoxFlat> Style;
     Style.instantiate();
     Style->set_bg_color(Color);
     Style->set_corner_radius_all(4);
-    Style->set_content_margin(godot::SIDE_LEFT, 10.0f);
+    // Anchor the expanded icon to the center of the same compact item.
+    const godot::Ref<godot::Texture2D> Icon = get_button_icon();
+    const float IconWidth = Icon.is_valid() ? static_cast<float>(Icon->get_width()) : 0.0F;
+    const float IconInset = godot::Math::max(0.0F, (CompactExtent - IconWidth) * 0.5F);
+    Style->set_content_margin(godot::SIDE_LEFT, IconInset);
     Style->set_content_margin(godot::SIDE_TOP, 0.0f);
-    Style->set_content_margin(godot::SIDE_RIGHT, 10.0f);
+    Style->set_content_margin(godot::SIDE_RIGHT, IconInset);
     Style->set_content_margin(godot::SIDE_BOTTOM, 0.0f);
     return Style;
 }

@@ -17,7 +17,8 @@ namespace
 {
 
 constexpr float ExpandedWidth{ 180.0f };
-constexpr float CollapsedWidth{ 56.0f };
+constexpr float NavigationPadding{ 8.0F };
+constexpr float CollapsedWidth{ CspDiscordRpcGdCppNavigationViewItem::CompactExtent + NavigationPadding * 2.0F };
 
 } // namespace
 
@@ -131,7 +132,7 @@ void CspDiscordRpcGdCppNavigationView::BuildLayout()
     ToggleButton->set_name("NavigationViewToggleButton");
     ToggleButton->set_focus_mode(godot::Control::FOCUS_NONE);
     ToggleButton->set_h_size_flags(godot::Control::SIZE_SHRINK_BEGIN);
-    ToggleButton->set_custom_minimum_size({ 40.0f, 40.0f });
+    ToggleButton->set_custom_minimum_size({ CspDiscordRpcGdCppNavigationViewItem::CompactExtent, CspDiscordRpcGdCppNavigationViewItem::CompactExtent });
     ToggleButton->set_button_icon(CreateTextureFromSvg(EmbeddedSvgResources::Menu));
     ToggleButton->set_expand_icon(false);
     ToggleButton->set_icon_alignment(godot::HORIZONTAL_ALIGNMENT_CENTER);
@@ -229,10 +230,10 @@ godot::Ref<godot::StyleBoxFlat> CspDiscordRpcGdCppNavigationView::CreatePanelSty
     godot::Ref<godot::StyleBoxFlat> Style;
     Style.instantiate();
     Style->set_bg_color(Color);
-    Style->set_content_margin(godot::SIDE_LEFT, 8.0f);
-    Style->set_content_margin(godot::SIDE_TOP, 8.0f);
-    Style->set_content_margin(godot::SIDE_RIGHT, 8.0f);
-    Style->set_content_margin(godot::SIDE_BOTTOM, 8.0f);
+    Style->set_content_margin(godot::SIDE_LEFT, NavigationPadding);
+    Style->set_content_margin(godot::SIDE_TOP, NavigationPadding);
+    Style->set_content_margin(godot::SIDE_RIGHT, NavigationPadding);
+    Style->set_content_margin(godot::SIDE_BOTTOM, NavigationPadding);
     Style->set_border_color(godot::Color::hex(0x2a3140ff));
     Style->set_border_width(godot::SIDE_RIGHT, 1);
     return Style;

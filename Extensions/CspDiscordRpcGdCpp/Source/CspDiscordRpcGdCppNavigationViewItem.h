@@ -13,6 +13,8 @@ class CspDiscordRpcGdCppNavigationViewItem : public godot::Button
     GDCLASS(CspDiscordRpcGdCppNavigationViewItem, godot::Button)
 
 public:
+    static constexpr float CompactExtent{ 40.0F };
+
     CspDiscordRpcGdCppNavigationViewItem() = default;
 
     void Setup(int32_t NewItemId, const godot::String& NewText, const godot::Ref<godot::Texture2D>& NewIcon);
@@ -27,7 +29,7 @@ private:
     void ApplyVisualState();
 
 private:
-    static godot::Ref<godot::StyleBoxFlat> CreateButtonStyle(const godot::Color& Color);
+    godot::Ref<godot::StyleBoxFlat> CreateButtonStyle(const godot::Color& Color) const;
 
     godot::String ItemText;
     int32_t ItemId{ 0 };
