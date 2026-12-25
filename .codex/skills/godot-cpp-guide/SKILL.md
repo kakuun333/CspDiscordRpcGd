@@ -15,20 +15,37 @@ description: "編寫 Godot C++（godot-cpp）程式碼時的規範，確保結�
 - 換行符使用 `LF`
 - 檔案編碼使用 `UTF-8`
 
-### 0. 執行結束檢查
+### 0. 建置與驗證
 
-檢查編譯錯誤時使用：
+完成 C++ GDExtension 程式碼修改後，必須透過專案統一建置腳本進行編譯驗證。
 
-```shell
-cmake --build cmake-build-codex --config Debug -j 26
+所有指令均應於專案根目錄執行，並使用 `-NonInteractive` 模式。
+
+#### 一般編譯驗證
+
+```powershell
+./Scripts/ExportProject.ps1 -NonInteractive -Operation BuildOnly -Configuration Debug
 ```
 
-必要時重新建置：
+#### 重新建置 godot-cpp
 
-```shell
-rm -rf cmake-build-codex
-cmake -S . -B cmake-build-codex
-cmake --build cmake-build-codex --config Debug -j 26
+僅在更新 godot-cpp 版本、函式庫不相容或確認建置快取異常時使用：
+
+```powershell
+./Scripts/ExportProject.ps1 -NonInteractive -Operation RebuildGodotCpp -GodotCppRebuildMode Clean
+```
+
+重新建置完成後，必須再次執行一般編譯驗證。
+
+#### 驗證規則
+
+- 必須等待建置程序執行結束，並確認 Exit Code。
+- Exit Code 為 `0` 時，視為編譯驗證成功。
+- Exit Code 不為 `0` 時，應分析錯誤訊息、修正問題並重新驗證。
+- 不得在編譯失敗或尚未完成驗證時，宣稱編譯成功。
+- 優先使用增量編譯，避免不必要的完整重新建置。
+- 除非使用者明確要求匯出，否則僅進行編譯驗證。
+- 不得繞過統一建置腳本，自行清除建置快取或執行 CMake、SCons 建置流程。
 ```
 
 ### 1. 類別結構
