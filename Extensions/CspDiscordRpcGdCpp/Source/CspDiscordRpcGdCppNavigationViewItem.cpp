@@ -33,6 +33,7 @@ void CspDiscordRpcGdCppNavigationViewItem::SetExpanded(const bool bNewExpanded)
 
     bExpanded = bNewExpanded;
     set_text(bExpanded ? ItemText : godot::String());
+    set_icon_alignment(bExpanded ? godot::HORIZONTAL_ALIGNMENT_LEFT : godot::HORIZONTAL_ALIGNMENT_CENTER);
 }
 
 void CspDiscordRpcGdCppNavigationViewItem::SetSelected(const bool bNewSelected)
@@ -61,19 +62,17 @@ void CspDiscordRpcGdCppNavigationViewItem::ApplyVisualState()
     const godot::Color NormalColor{ godot::Color::hex(0x00000000) };
     const godot::Color HoverColor{ godot::Color::hex(0x6dabe42e) };
     const godot::Color SelectedColor{ godot::Color::hex(0x6dabe446) };
-    const godot::Color SelectedBorderColor{ godot::Color::hex(0x6dabe4ff) };
-
-    add_theme_stylebox_override("normal", CreateButtonStyle(bSelected ? SelectedColor : NormalColor, bSelected ? SelectedBorderColor : NormalColor));
-    add_theme_stylebox_override("hover", CreateButtonStyle(bSelected ? SelectedColor : HoverColor, bSelected ? SelectedBorderColor : HoverColor));
-    add_theme_stylebox_override("pressed", CreateButtonStyle(SelectedColor, SelectedBorderColor));
-    add_theme_stylebox_override("focus", CreateButtonStyle(NormalColor, NormalColor));
+    add_theme_stylebox_override("normal", CreateButtonStyle(bSelected ? SelectedColor : NormalColor));
+    add_theme_stylebox_override("hover", CreateButtonStyle(bSelected ? SelectedColor : HoverColor));
+    add_theme_stylebox_override("pressed", CreateButtonStyle(SelectedColor));
+    add_theme_stylebox_override("focus", CreateButtonStyle(NormalColor));
     add_theme_color_override("font_color", godot::Color::hex(0xe0e0e0ff));
     add_theme_color_override("font_hover_color", godot::Color::hex(0xffffffff));
     add_theme_color_override("font_pressed_color", godot::Color::hex(0xffffffff));
     add_theme_color_override("font_focus_color", godot::Color::hex(0xe0e0e0ff));
 }
 
-godot::Ref<godot::StyleBoxFlat> CspDiscordRpcGdCppNavigationViewItem::CreateButtonStyle(const godot::Color& Color, const godot::Color& BorderColor)
+godot::Ref<godot::StyleBoxFlat> CspDiscordRpcGdCppNavigationViewItem::CreateButtonStyle(const godot::Color& Color)
 {
     godot::Ref<godot::StyleBoxFlat> Style;
     Style.instantiate();
@@ -83,8 +82,6 @@ godot::Ref<godot::StyleBoxFlat> CspDiscordRpcGdCppNavigationViewItem::CreateButt
     Style->set_content_margin(godot::SIDE_TOP, 0.0f);
     Style->set_content_margin(godot::SIDE_RIGHT, 10.0f);
     Style->set_content_margin(godot::SIDE_BOTTOM, 0.0f);
-    Style->set_border_width(godot::SIDE_LEFT, 3);
-    Style->set_border_color(BorderColor);
     return Style;
 }
 

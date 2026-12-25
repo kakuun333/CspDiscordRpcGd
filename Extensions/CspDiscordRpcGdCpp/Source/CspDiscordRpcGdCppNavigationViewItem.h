@@ -27,7 +27,7 @@ private:
     void ApplyVisualState();
 
 private:
-    static godot::Ref<godot::StyleBoxFlat> CreateButtonStyle(const godot::Color& Color, const godot::Color& BorderColor);
+    static godot::Ref<godot::StyleBoxFlat> CreateButtonStyle(const godot::Color& Color);
 
     godot::String ItemText;
     int32_t ItemId{ 0 };
