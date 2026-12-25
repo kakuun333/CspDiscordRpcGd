@@ -6,8 +6,10 @@
 #include "godot_cpp/classes/engine.hpp"
 #include "godot_cpp/classes/image.hpp"
 #include "godot_cpp/classes/image_texture.hpp"
+#include "godot_cpp/classes/method_tweener.hpp"
 #include "godot_cpp/classes/v_box_container.hpp"
 #include "godot_cpp/core/class_db.hpp"
+#include "godot_cpp/core/math.hpp"
 #include "godot_cpp/core/memory.hpp"
 #include "godot_cpp/variant/callable.hpp"
 
@@ -19,6 +21,8 @@ namespace
 constexpr float ExpandedWidth{ 180.0f };
 constexpr float NavigationPadding{ 8.0F };
 constexpr float CollapsedWidth{ CspDiscordRpcGdCppNavigationViewItem::CompactExtent + NavigationPadding * 2.0F };
+constexpr float AnimationDuration{ 0.22F };
+constexpr float MinimumAnimationDuration{ 0.06F };
 
 } // namespace
 
@@ -55,7 +59,7 @@ void CspDiscordRpcGdCppNavigationView::SetExpanded(const bool bNewExpanded)
     }
 
     bExpanded = bNewExpanded;
-    UpdateExpandedState();
+    UpdateExpandedState(true);
 }
 
 bool CspDiscordRpcGdCppNavigationView::IsExpanded() const
@@ -149,7 +153,7 @@ void CspDiscordRpcGdCppNavigationView::BuildLayout()
     SettingsItem = CreateItem(NAVIGATION_VIEW_ITEM_SETTINGS, "Settings", CreateTextureFromSvg(EmbeddedSvgResources::Settings));
     ItemsContainer->add_child(SettingsItem);
 
-    UpdateExpandedState();
+    UpdateExpandedState(false);
     UpdateSelectionState();
 }
 
@@ -163,23 +167,50 @@ void CspDiscordRpcGdCppNavigationView::OnItemPressed(const int32_t ItemId)
     SetSelectedItem(ItemId);
 }
 
-void CspDiscordRpcGdCppNavigationView::UpdateExpandedState()
+void CspDiscordRpcGdCppNavigationView::UpdateExpandedState(bool bAnimate)
 {
-    set_custom_minimum_size({ bExpanded ? ExpandedWidth : CollapsedWidth, 0.0f });
-
     if (ToggleButton != nullptr)
     {
         ToggleButton->set_tooltip_text(bExpanded ? "Collapse navigation" : "Expand navigation");
     }
 
+    if (WidthTween.is_valid())
+    {
+        WidthTween->kill();
+        WidthTween.unref();
+    }
+
+    const float TargetWidth = bExpanded ? ExpandedWidth : CollapsedWidth;
+    const float CurrentWidth = godot::Math::clamp(get_custom_minimum_size().x, CollapsedWidth, ExpandedWidth);
+
+    if (!bAnimate || ItemsContainer == nullptr || !is_inside_tree() || godot::Math::is_equal_approx(CurrentWidth, TargetWidth))
+    {
+        ApplyNavigationWidth(TargetWidth);
+        return;
+    }
+
+    const float RemainingFraction = godot::Math::abs(TargetWidth - CurrentWidth) / (ExpandedWidth - CollapsedWidth);
+    const float Duration = godot::Math::max(MinimumAnimationDuration, AnimationDuration * RemainingFraction);
+
+    WidthTween = create_tween();
+    WidthTween->set_trans(godot::Tween::TRANS_CUBIC);
+    WidthTween->set_ease(godot::Tween::EASE_IN_OUT);
+    WidthTween->tween_method(callable_mp(this, &CspDiscordRpcGdCppNavigationView::ApplyNavigationWidth), CurrentWidth, TargetWidth, Duration);
+}
+
+void CspDiscordRpcGdCppNavigationView::ApplyNavigationWidth(float Width)
+{
+    set_custom_minimum_size({ Width, 0.0F });
+
+    const float ItemWidth = Width - NavigationPadding * 2.0F;
     if (HomeItem != nullptr)
     {
-        HomeItem->SetExpanded(bExpanded);
+        HomeItem->SetExpansionWidth(ItemWidth);
     }
 
     if (SettingsItem != nullptr)
     {
-        SettingsItem->SetExpanded(bExpanded);
+        SettingsItem->SetExpansionWidth(ItemWidth);
     }
 }
 

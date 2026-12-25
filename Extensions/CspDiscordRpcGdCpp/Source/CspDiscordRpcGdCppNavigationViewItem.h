@@ -18,7 +18,7 @@ public:
     CspDiscordRpcGdCppNavigationViewItem() = default;
 
     void Setup(int32_t NewItemId, const godot::String& NewText, const godot::Ref<godot::Texture2D>& NewIcon);
-    void SetExpanded(bool bNewExpanded);
+    void SetExpansionWidth(float ItemWidth);
     void SetSelected(bool bNewSelected);
     [[nodiscard]] int32_t GetItemId() const;
 
@@ -27,13 +27,16 @@ protected:
 
 private:
     void ApplyVisualState();
+    void ApplyLabelColors();
 
 private:
     godot::Ref<godot::StyleBoxFlat> CreateButtonStyle(const godot::Color& Color) const;
 
     godot::String ItemText;
     int32_t ItemId{ 0 };
-    bool bExpanded{ true };
+    float LabelMinimumWidth{ CompactExtent };
+    float LabelOpacity{ 1.0F };
+    bool bLabelVisible{ true };
     bool bSelected{ false };
 };
 

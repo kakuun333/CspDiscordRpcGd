@@ -5,6 +5,13 @@
 
 namespace CspDiscordRpcGdCpp
 {
+namespace
+{
+
+constexpr float LabelRevealPadding{ 4.0F };
+constexpr float LabelFadeDistance{ 40.0F };
+
+} // namespace
 
 void CspDiscordRpcGdCppNavigationViewItem::Setup(const int32_t NewItemId, const godot::String& NewText, const godot::Ref<godot::Texture2D>& NewIcon)
 {
@@ -15,6 +22,7 @@ void CspDiscordRpcGdCppNavigationViewItem::Setup(const int32_t NewItemId, const 
     set_tooltip_text(ItemText);
     set_button_icon(NewIcon);
     set_expand_icon(false);
+    // The left inset anchors the icon in the compact cell at every animated width.
     set_icon_alignment(godot::HORIZONTAL_ALIGNMENT_LEFT);
     set_vertical_icon_alignment(godot::VERTICAL_ALIGNMENT_CENTER);
     set_text_alignment(godot::HORIZONTAL_ALIGNMENT_LEFT);
@@ -23,18 +31,26 @@ void CspDiscordRpcGdCppNavigationViewItem::Setup(const int32_t NewItemId, const 
     set_custom_minimum_size({ CompactExtent, CompactExtent });
     add_theme_font_size_override("font_size", 14);
     ApplyVisualState();
+    LabelMinimumWidth = get_combined_minimum_size().x;
 }
 
-void CspDiscordRpcGdCppNavigationViewItem::SetExpanded(const bool bNewExpanded)
+void CspDiscordRpcGdCppNavigationViewItem::SetExpansionWidth(float ItemWidth)
 {
-    if (bExpanded == bNewExpanded)
+    // Hide the native text before its minimum width can constrain the navigation animation.
+    const float RevealStartWidth = LabelMinimumWidth + LabelRevealPadding;
+    const bool bShowLabel = ItemWidth > RevealStartWidth;
+    if (bLabelVisible != bShowLabel)
     {
-        return;
+        bLabelVisible = bShowLabel;
+        set_text(bLabelVisible ? ItemText : godot::String());
     }
 
-    bExpanded = bNewExpanded;
-    set_text(bExpanded ? ItemText : godot::String());
-    set_icon_alignment(bExpanded ? godot::HORIZONTAL_ALIGNMENT_LEFT : godot::HORIZONTAL_ALIGNMENT_CENTER);
+    const float NewOpacity = godot::Math::smoothstep(RevealStartWidth, RevealStartWidth + LabelFadeDistance, ItemWidth);
+    if (!godot::Math::is_equal_approx(LabelOpacity, NewOpacity))
+    {
+        LabelOpacity = NewOpacity;
+        ApplyLabelColors();
+    }
 }
 
 void CspDiscordRpcGdCppNavigationViewItem::SetSelected(const bool bNewSelected)
@@ -67,10 +83,20 @@ void CspDiscordRpcGdCppNavigationViewItem::ApplyVisualState()
     add_theme_stylebox_override("hover", CreateButtonStyle(bSelected ? SelectedColor : HoverColor));
     add_theme_stylebox_override("pressed", CreateButtonStyle(SelectedColor));
     add_theme_stylebox_override("focus", CreateButtonStyle(NormalColor));
-    add_theme_color_override("font_color", godot::Color::hex(0xe0e0e0ff));
-    add_theme_color_override("font_hover_color", godot::Color::hex(0xffffffff));
-    add_theme_color_override("font_pressed_color", godot::Color::hex(0xffffffff));
-    add_theme_color_override("font_focus_color", godot::Color::hex(0xe0e0e0ff));
+    ApplyLabelColors();
+}
+
+void CspDiscordRpcGdCppNavigationViewItem::ApplyLabelColors()
+{
+    godot::Color NormalFontColor = godot::Color::hex(0xe0e0e0ff);
+    NormalFontColor.a = LabelOpacity;
+    const godot::Color HighlightFontColor(1.0F, 1.0F, 1.0F, LabelOpacity);
+
+    add_theme_color_override("font_color", NormalFontColor);
+    add_theme_color_override("font_hover_color", HighlightFontColor);
+    add_theme_color_override("font_pressed_color", HighlightFontColor);
+    add_theme_color_override("font_hover_pressed_color", HighlightFontColor);
+    add_theme_color_override("font_focus_color", NormalFontColor);
 }
 
 godot::Ref<godot::StyleBoxFlat> CspDiscordRpcGdCppNavigationViewItem::CreateButtonStyle(const godot::Color& Color) const

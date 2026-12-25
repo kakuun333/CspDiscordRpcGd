@@ -3,6 +3,7 @@
 #include "godot_cpp/classes/panel_container.hpp"
 #include "godot_cpp/classes/style_box_flat.hpp"
 #include "godot_cpp/classes/texture2d.hpp"
+#include "godot_cpp/classes/tween.hpp"
 #include "godot_cpp/variant/callable.hpp"
 #include "godot_cpp/variant/color.hpp"
 
@@ -48,7 +49,8 @@ private:
     void BuildLayout();
     void OnTogglePressed();
     void OnItemPressed(int32_t ItemId);
-    void UpdateExpandedState();
+    void UpdateExpandedState(bool bAnimate);
+    void ApplyNavigationWidth(float Width);
     void UpdateSelectionState();
 
     [[nodiscard]] godot::Ref<godot::Texture2D> CreateTextureFromSvg(const godot::String& SvgContent) const;
@@ -65,6 +67,7 @@ private:
     CspDiscordRpcGdCppNavigationViewItem* HomeItem{ nullptr };
     CspDiscordRpcGdCppNavigationViewItem* SettingsItem{ nullptr };
     godot::Callable SelectedItemChangedCallable;
+    godot::Ref<godot::Tween> WidthTween;
     int32_t SelectedItem{ NAVIGATION_VIEW_ITEM_HOME };
     bool bExpanded{ true };
 };
