@@ -7,7 +7,7 @@
     Run without arguments for the interactive menu. Pass -NonInteractive
     to supply stable named options for automation and AI agents. In this
     mode, missing prerequisites and occupied export files are errors.
-    Exports are written to Export/<Platform>/<Configuration>/.
+    Exports are written to Export/<Platform>/<Architecture>/<Configuration>/.
     CMake build trees are stored in Extensions/CspDiscordRpcGdCpp/Build/CMake/<Generator>/<Platform>/<Architecture>/<Configuration>/.
     GDExtension artifacts are stored in Extensions/CspDiscordRpcGdCpp/Build/<Platform>/<Architecture>/<Configuration>/.
 .PARAMETER NonInteractive
@@ -15,7 +15,7 @@
 .PARAMETER Operation
     BuildAndExport, BuildOnly, RebuildGodotCpp, or CleanAndExport.
 .PARAMETER Platform
-    Windows, Linux, or macOS. Defaults to the current operating system.
+    Windows or macOS. Defaults to the current operating system. Linux is not implemented.
 .PARAMETER Configuration
     Release (default) or Debug. RebuildGodotCpp always builds both variants.
 .PARAMETER GodotPath
@@ -39,7 +39,7 @@
 param(
     [switch]$NonInteractive,
 
-    [ValidateSet("Windows", "Linux", "macOS")]
+    [ValidateSet("Windows", "macOS", "Linux")]
     [string]$Platform,
 
     [ValidateSet("BuildAndExport", "BuildOnly", "RebuildGodotCpp", "CleanAndExport")]
@@ -597,11 +597,11 @@ Write-Host "========================================" -ForegroundColor Cyan
 Write-Host " CspDiscordRpcGd - Build & Export" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 
-$platformOptions = @("Windows", "Linux", "macOS")
+$platformOptions = @("Windows", "macOS", "Linux")
 $defaultPlatform = switch ($hostPlatform) {
     "windows" { 1 }
-    "linux"   { 2 }
-    "macos"   { 3 }
+    "macos"   { 2 }
+    "linux"   { 3 }
 }
 
 $operationOptions = @(
@@ -616,6 +616,9 @@ if ($NonInteractive) {
     if (-not $Platform) { $Platform = $platformOptions[$defaultPlatform - 1] }
     # ValidateSet accepts case-insensitive input; use canonical directory names.
     $Platform = $platformOptions | Where-Object { $_ -eq $Platform }
+    if ($Platform -eq "Linux") {
+        throw "Linux builds are not implemented."
+    }
     $Configuration = @("Release", "Debug") | Where-Object { $_ -eq $Configuration }
     $operationIndex = switch ($Operation) {
         "BuildAndExport"    { 1 }
@@ -624,9 +627,14 @@ if ($NonInteractive) {
         "CleanAndExport"    { 4 }
     }
 } else {
-    $selection = Read-MenuChoice "Select target platform:" @("Windows (x86_64)", "Linux (x86_64)", "macOS (Universal)") $defaultPlatform
-    if ($selection -eq 0) { Write-Host "Cancelled."; return }
-    $Platform = $platformOptions[$selection - 1]
+    $menuDefaultPlatform = if ($hostPlatform -eq "linux") { 1 } else { $defaultPlatform }
+    while ($true) {
+        $selection = Read-MenuChoice "Select target platform:" @("Windows (x86_64)", "macOS (Universal)", "Linux (not implemented)") $menuDefaultPlatform
+        if ($selection -eq 0) { Write-Host "Cancelled."; return }
+        $Platform = $platformOptions[$selection - 1]
+        if ($Platform -ne "Linux") { break }
+        Write-Host "Linux builds are not implemented. Select another platform." -ForegroundColor Yellow
+    }
 
     $operationIndex = Read-MenuChoice "Select operation:" $operationOptions
     if ($operationIndex -eq 0) { Write-Host "Cancelled."; return }
@@ -845,7 +853,8 @@ if (-not $BuildOnly) {
         }
     }
 
-    $outputDirectory = Join-Path (Join-Path $exportRoot $Platform) $Configuration
+    $exportArchitecture = Get-TargetArchitecture $targetPlatform
+    $outputDirectory = Join-Path $exportRoot "$Platform/$exportArchitecture/$Configuration"
     $outputPath = Join-Path $outputDirectory $fileName
     $exportFlag = if ($Configuration -eq "Debug") { "--export-debug" } else { "--export-release" }
 
