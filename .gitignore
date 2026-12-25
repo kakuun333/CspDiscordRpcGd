@@ -23,6 +23,10 @@ export_credentials.cfg
 # Linux Binary Files
 *.so
 
+# CMake build files and GDExtension artifacts
+/Extensions/CspDiscordRpcGdCpp/Build/
+/Extensions/Build/
+
 # Godot Export
 Export/
 

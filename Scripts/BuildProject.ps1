@@ -8,6 +8,8 @@
     to supply stable named options for automation and AI agents. In this
     mode, missing prerequisites and occupied export files are errors.
     Exports are written to Export/<Platform>/<Configuration>/.
+    CMake build trees are stored in Extensions/CspDiscordRpcGdCpp/Build/CMake/<Generator>/<Platform>/<Architecture>/<Configuration>/.
+    GDExtension artifacts are stored in Extensions/CspDiscordRpcGdCpp/Build/<Platform>/<Architecture>/<Configuration>/.
 .PARAMETER NonInteractive
     Disable all input prompts and use the provided options or defaults.
 .PARAMETER Operation
@@ -27,11 +29,11 @@
 .PARAMETER MacOSDeploymentTarget
     Minimum macOS version for an explicit macOS godot-cpp rebuild. Defaults to 10.15.
 .EXAMPLE
-    .\Scripts\ExportProject.ps1
+    .\Scripts\BuildProject.ps1
 .EXAMPLE
-    .\Scripts\ExportProject.ps1 -NonInteractive -Platform Windows -Operation BuildOnly -Configuration Debug
+    .\Scripts\BuildProject.ps1 -NonInteractive -Platform Windows -Operation BuildOnly -Configuration Debug
 .EXAMPLE
-    .\Scripts\ExportProject.ps1 -NonInteractive -Platform Windows -Operation BuildAndExport -Configuration Release -GodotPath "C:\Godot\godot.exe"
+    .\Scripts\BuildProject.ps1 -NonInteractive -Platform Windows -Operation BuildAndExport -Configuration Release -GodotPath "C:\Godot\godot.exe"
 #>
 [CmdletBinding()]
 param(
@@ -75,6 +77,7 @@ if (-not $NonInteractive -and @($PSBoundParameters.Keys | Where-Object { $_ -in 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $exportRoot = Join-Path $projectRoot "Export"
 $extensionRoot = Join-Path $projectRoot "Extensions/CspDiscordRpcGdCpp"
+$extensionBuildRoot = Join-Path $extensionRoot "Build"
 $godotCppRoot = Join-Path $extensionRoot "Dependencies/godot-cpp"
 $projectBin = Join-Path $projectRoot "bin"
 
@@ -413,6 +416,40 @@ function Enter-MsvcEnvironment {
     return $previousEnvironment
 }
 
+function Resolve-CMakeGenerator {
+    param([string]$RequestedGenerator)
+
+    $generatorName = if ($RequestedGenerator) { $RequestedGenerator } else { $env:CMAKE_GENERATOR }
+    if (-not $generatorName) {
+        $helpLines = @(& $cmake.Source --help)
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unable to determine the default CMake generator."
+        }
+        foreach ($line in $helpLines) {
+            if ($line -match '^\s*\*\s+(.+?)\s*=') {
+                $generatorName = $Matches[1]
+                break
+            }
+        }
+        if (-not $generatorName) {
+            throw "Unable to determine the default CMake generator. Specify -CMakeGenerator."
+        }
+    }
+
+    # CMake also accepts Visual Studio names without the year suffix. Resolve
+    # them to the full generator name so CMake and the script use the same path.
+    if ($generatorName -match '^Visual Studio \d+$') {
+        $capabilities = & $cmake.Source -E capabilities | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unable to query CMake generator names."
+        }
+        $fullName = $capabilities.generators.name | Where-Object { $_ -like "$generatorName *" } | Select-Object -First 1
+        if ($fullName) { $generatorName = $fullName }
+    }
+
+    return $generatorName
+}
+
 function Build-GdExtension {
     param(
         [string]$TargetPlatform,
@@ -451,12 +488,30 @@ function Build-GdExtension {
 
         Initialize-GodotCpp $TargetPlatform $architecture $crossCompile -DeploymentTarget $DeploymentTarget
 
-        # Keep export builds separate from IDE-managed CMake build directories.
-        $buildTarget = "$TargetPlatform-$architecture"
-        if ($ToolchainFile) { $buildTarget += "-cross" }
-        $generatorKey = if ($Generator) { $Generator } elseif ($env:CMAKE_GENERATOR) { $env:CMAKE_GENERATOR } else { "default" }
-        $generatorKey = $generatorKey -replace '[^a-zA-Z0-9_.-]', '-'
-        $buildDirectory = Join-Path $extensionRoot "build/export/$buildTarget/$generatorKey/$TargetConfiguration"
+        $Generator = Resolve-CMakeGenerator $Generator
+        $platformKey = switch ($TargetPlatform) {
+            "windows" { "Windows" }
+            "linux"   { "Linux" }
+            "macos"   { "macOS" }
+        }
+        $generatorKey = $Generator -replace '[^a-zA-Z0-9_.-]', '-'
+        $buildKey = "$platformKey/$architecture/$TargetConfiguration"
+        $buildDirectory = Join-Path $extensionBuildRoot "CMake/$generatorKey/$buildKey"
+        $libraryDirectory = Join-Path $extensionBuildRoot $buildKey
+
+        # A generator/platform/architecture/configuration has one build tree. If the
+        # toolchain changes, replace the cached configuration and rebuild.
+        $resetBuild = [bool]$CleanBuild
+        $cachePath = Join-Path $buildDirectory "CMakeCache.txt"
+        if (-not $resetBuild -and (Test-Path -LiteralPath $cachePath -PathType Leaf)) {
+            $cachedToolchain = Select-String -LiteralPath $cachePath -Pattern '^CMAKE_TOOLCHAIN_FILE:[^=]+=(.*)$' | Select-Object -First 1
+            $previousToolchain = if ($cachedToolchain) { $cachedToolchain.Matches[0].Groups[1].Value } else { "" }
+            $nextToolchain = if ($ToolchainFile) { $ToolchainFile } else { $env:CMAKE_TOOLCHAIN_FILE }
+            if (([string]$previousToolchain).Replace('\', '/') -cne ([string]$nextToolchain).Replace('\', '/')) {
+                Write-Host "CMake toolchain changed; refreshing the build tree." -ForegroundColor Yellow
+                $resetBuild = $true
+            }
+        }
         $configureArgs = @(
             "-S", $extensionRoot,
             "-B", $buildDirectory,
@@ -466,9 +521,7 @@ function Build-GdExtension {
             "-DGODOT_PROJECT_BIN_DIR=$projectBin"
         )
 
-        if ($Generator) {
-            $configureArgs += @("-G", $Generator)
-        }
+        $configureArgs += @("-G", $Generator)
         if ($TargetPlatform -eq "windows" -and $Generator -like "Visual Studio*") {
             $configureArgs += @("-A", "x64")
         }
@@ -479,7 +532,7 @@ function Build-GdExtension {
             $configureArgs += @("-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64", "-DCMAKE_OSX_DEPLOYMENT_TARGET=$DeploymentTarget")
         }
 
-        if ($CleanBuild) { $configureArgs += "--fresh" }
+        if ($resetBuild) { $configureArgs += "--fresh" }
 
         Write-Host "Configuring C++ GDExtension ($TargetPlatform/$TargetConfiguration)..."
         Invoke-CheckedCommand $cmake.Source $configureArgs "CMake configure"
@@ -488,10 +541,10 @@ function Build-GdExtension {
         $buildArgs = @(
             "--build", $buildDirectory,
             "--config", $TargetConfiguration,
-            "--target", "CspDiscordRpcGdCpp",
+            "--target", "CspDiscordRpcGdCppArtifacts",
             "--parallel", "$Jobs"
         )
-        if ($CleanBuild) { $buildArgs += "--clean-first" }
+        if ($resetBuild) { $buildArgs += "--clean-first" }
         Invoke-CheckedCommand $cmake.Source $buildArgs "CMake build"
 
         $extension = switch ($TargetPlatform) {
@@ -500,17 +553,20 @@ function Build-GdExtension {
             "macos"   { ".dylib" }
         }
         $libraryName = "CspDiscordRpcGdCpp.$TargetPlatform.$($TargetConfiguration.ToLowerInvariant()).$architecture$extension"
-        $libraryPath = Join-Path (Join-Path $extensionRoot "Binary") $libraryName
+        $libraryPath = Join-Path $libraryDirectory $libraryName
 
         if (-not (Test-Path -LiteralPath $libraryPath -PathType Leaf)) {
             throw "CMake did not produce the expected GDExtension library: $libraryPath"
         }
 
-        # POST_BUILD may not run for an up-to-date target. Copy explicitly to
-        # restore the project binary even when the previous export was cleaned.
-        New-Item -ItemType Directory -Path $projectBin -Force | Out-Null
+        Write-Host "GDExtension built: $libraryPath"
+
+        # The artifacts target republishes the library even when the generator
+        # did not need to relink, so both destinations must now exist.
         $deployedLibrary = Join-Path $projectBin $libraryName
-        Copy-Item -LiteralPath $libraryPath -Destination $deployedLibrary -Force
+        if (-not (Test-Path -LiteralPath $deployedLibrary -PathType Leaf)) {
+            throw "CMake did not deploy the expected GDExtension library: $deployedLibrary"
+        }
         Write-Host "GDExtension ready: $deployedLibrary"
     }
     finally {

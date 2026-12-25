@@ -93,10 +93,10 @@ function(target_godot_cpp target)
     endif()
 endfunction()
 
-# Apply the project's platform/build/architecture binary naming convention and place outputs in one folder.
+# Link in the private CMake build tree and publish the shared platform/architecture/configuration artifact.
 function(set_gdextension_output target)
     set(options)
-    set(one_value_args PLATFORM ARCH BUILD_TYPE OUTPUT_DIR)
+    set(one_value_args PLATFORM ARCH BUILD_TYPE OUTPUT_DIR PROJECT_BIN_DIR)
     set(multi_value_args)
     cmake_parse_arguments(OUTPUT "${options}" "${one_value_args}" "${multi_value_args}" ${ARGN})
 
@@ -109,8 +109,23 @@ function(set_gdextension_output target)
     endif()
 
     if(NOT OUTPUT_OUTPUT_DIR)
-        set(OUTPUT_OUTPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Binary")
+        if(OUTPUT_PLATFORM STREQUAL "windows")
+            set(platform_directory "Windows")
+        elseif(OUTPUT_PLATFORM STREQUAL "linux")
+            set(platform_directory "Linux")
+        elseif(OUTPUT_PLATFORM STREQUAL "macos")
+            set(platform_directory "macOS")
+        else()
+            set(platform_directory "${OUTPUT_PLATFORM}")
+        endif()
+
+        get_filename_component(build_root "${CMAKE_CURRENT_SOURCE_DIR}/Build" ABSOLUTE)
+        set(OUTPUT_OUTPUT_DIR "${build_root}/${platform_directory}/${OUTPUT_ARCH}")
     endif()
+    set(output_directory "${OUTPUT_OUTPUT_DIR}/$<CONFIG>")
+    # Each CMake tree owns its link outputs, including import libraries and
+    # debug symbols. A different generator cannot overwrite these files.
+    set(link_directory "${CMAKE_CURRENT_BINARY_DIR}/Artifacts/$<CONFIG>")
 
     if(NOT OUTPUT_BUILD_TYPE)
         set(OUTPUT_BUILD_TYPE "$<IF:$<CONFIG:Release>,release,debug>")
@@ -122,24 +137,42 @@ function(set_gdextension_output target)
             PREFIX ""
             OUTPUT_NAME "${output_name}"
 
-            RUNTIME_OUTPUT_DIRECTORY "${OUTPUT_OUTPUT_DIR}"
-            RUNTIME_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_OUTPUT_DIR}"
-            RUNTIME_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_OUTPUT_DIR}"
-            RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO "${OUTPUT_OUTPUT_DIR}"
-            RUNTIME_OUTPUT_DIRECTORY_MINSIZEREL "${OUTPUT_OUTPUT_DIR}"
-
-            LIBRARY_OUTPUT_DIRECTORY "${OUTPUT_OUTPUT_DIR}"
-            LIBRARY_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_OUTPUT_DIR}"
-            LIBRARY_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_OUTPUT_DIR}"
-            LIBRARY_OUTPUT_DIRECTORY_RELWITHDEBINFO "${OUTPUT_OUTPUT_DIR}"
-            LIBRARY_OUTPUT_DIRECTORY_MINSIZEREL "${OUTPUT_OUTPUT_DIR}"
-
-            ARCHIVE_OUTPUT_DIRECTORY "${OUTPUT_OUTPUT_DIR}"
-            ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${OUTPUT_OUTPUT_DIR}"
-            ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${OUTPUT_OUTPUT_DIR}"
-            ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO "${OUTPUT_OUTPUT_DIR}"
-            ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL "${OUTPUT_OUTPUT_DIR}"
+            RUNTIME_OUTPUT_DIRECTORY "${link_directory}"
+            LIBRARY_OUTPUT_DIRECTORY "${link_directory}"
+            ARCHIVE_OUTPUT_DIRECTORY "${link_directory}"
+            PDB_OUTPUT_DIRECTORY "${link_directory}"
     )
+
+    set(deploy_commands
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${output_directory}"
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                    "$<TARGET_FILE:${target}>"
+                    "${output_directory}/$<TARGET_FILE_NAME:${target}>"
+    )
+    if(OUTPUT_PROJECT_BIN_DIR)
+        cmake_path(CONVERT "${OUTPUT_PROJECT_BIN_DIR}" TO_CMAKE_PATH_LIST project_bin_directory NORMALIZE)
+        list(APPEND deploy_commands
+                COMMAND "${CMAKE_COMMAND}" -E make_directory "${project_bin_directory}"
+                COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                        "$<TARGET_FILE:${target}>"
+                        "${project_bin_directory}/$<TARGET_FILE_NAME:${target}>"
+        )
+    endif()
+
+    # Publish when the library is linked directly. The always-run artifacts
+    # target additionally restores the correct library on generator switches
+    # or when the shared output has been removed, without forcing a relink.
+    add_custom_command(TARGET ${target} POST_BUILD
+            ${deploy_commands}
+            COMMENT "Publishing $<TARGET_FILE_NAME:${target}>"
+            VERBATIM
+    )
+    add_custom_target(${target}Artifacts ALL
+            ${deploy_commands}
+            COMMENT "Publishing GDExtension artifacts"
+            VERBATIM
+    )
+    add_dependencies(${target}Artifacts ${target})
 
     if(MSVC)
         target_link_options(${target} PRIVATE

@@ -125,7 +125,7 @@ target_godot_cpp(${PROJECT_NAME}
 set_gdextension_output(${PROJECT_NAME}
         PLATFORM "${PLATFORM}"
         ARCH "${ARCH}"
-        OUTPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Binary"
+        PROJECT_BIN_DIR "${GODOT_PROJECT_BIN_DIR}"
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -154,16 +154,6 @@ if(APPLE)
     )
 endif()
 
-if(GODOT_PROJECT_BIN_DIR)
-    cmake_path(CONVERT "${GODOT_PROJECT_BIN_DIR}" TO_CMAKE_PATH_LIST GODOT_PROJECT_BIN_DIR_CMAKE)
-
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E make_directory "${GODOT_PROJECT_BIN_DIR}"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "$<TARGET_FILE:${PROJECT_NAME}>"
-                    "${GODOT_PROJECT_BIN_DIR_CMAKE}/$<TARGET_FILE_NAME:${PROJECT_NAME}>"
-            COMMENT "Deploying $<TARGET_FILE_NAME:${PROJECT_NAME}> to ${GODOT_PROJECT_BIN_DIR}"
-    )
-else()
+if(NOT GODOT_PROJECT_BIN_DIR)
     message(WARNING "GODOT_PROJECT_BIN_DIR is not defined. Please set it as a CMake Cache Variable, otherwise automatic deployment of dynamic libraries will be skipped.")
 endif()
