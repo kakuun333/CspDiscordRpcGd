@@ -1,6 +1,5 @@
 #include "CspDiscordRpcGdCppMainControl.h"
 
-#include "CspDiscordRpcGdCppCloseWindow.h"
 #include "CspDiscordRpcGdCppNavigationView.h"
 #include "CspDiscordRpcGdCppWorkData.h"
 #include "CspDiscordRpcGdCppWorksWindow.h"
@@ -11,6 +10,8 @@
 #include "Platform/MacOsWindowUtils.h"
 #endif
 #include "godot_cpp/classes/button.hpp"
+#include "godot_cpp/classes/button_group.hpp"
+#include "godot_cpp/classes/check_box.hpp"
 #include "godot_cpp/classes/check_button.hpp"
 #include "godot_cpp/classes/color_rect.hpp"
 #if defined(MACOS_ENABLED)
@@ -283,6 +284,32 @@ void ApplyButtonVisualStyle(godot::Button* ButtonNode, const bool bPrimary = fal
     ButtonNode->add_theme_color_override("font_pressed_color", godot::Color::hex(0xffffffff));
     ButtonNode->add_theme_color_override("font_focus_color", godot::Color::hex(0xe0e0e0ff));
     ButtonNode->add_theme_color_override("font_disabled_color", godot::Color::hex(0x7a8293ff));
+}
+
+void ApplyRadioButtonVisualStyle(godot::CheckBox* RadioButton)
+{
+    const godot::Color BackgroundColor = godot::Color::hex(0x242a36ff);
+    const godot::Color BorderColor = godot::Color::hex(0x3b4558ff);
+    const godot::Color HighlightColor = godot::Color::hex(0x6dabe4ff);
+
+    RadioButton->add_theme_stylebox_override("normal", CreateButtonStyle(BackgroundColor, BorderColor));
+    RadioButton->add_theme_stylebox_override("hover", CreateButtonStyle(BackgroundColor, HighlightColor));
+    RadioButton->add_theme_stylebox_override("pressed", CreateButtonStyle(BackgroundColor, HighlightColor));
+    RadioButton->add_theme_stylebox_override("hover_pressed", CreateButtonStyle(BackgroundColor, HighlightColor));
+    RadioButton->add_theme_stylebox_override("disabled", CreateButtonStyle(BackgroundColor, BorderColor));
+
+    godot::Ref<godot::StyleBoxFlat> FocusStyle = CreateButtonStyle(BackgroundColor, HighlightColor);
+    FocusStyle->set_draw_center(false);
+    FocusStyle->set_border_width_all(2);
+    RadioButton->add_theme_stylebox_override("focus", FocusStyle);
+    RadioButton->add_theme_font_size_override("font_size", 14);
+    RadioButton->add_theme_color_override("font_color", godot::Color::hex(0xe0e0e0ff));
+    RadioButton->add_theme_color_override("font_hover_color", godot::Color::hex(0xffffffff));
+    RadioButton->add_theme_color_override("font_pressed_color", godot::Color::hex(0xffffffff));
+    RadioButton->add_theme_color_override("font_hover_pressed_color", godot::Color::hex(0xffffffff));
+    RadioButton->add_theme_color_override("font_focus_color", godot::Color::hex(0xe0e0e0ff));
+    RadioButton->add_theme_color_override("font_disabled_color", godot::Color::hex(0x7a8293ff));
+    RadioButton->add_theme_constant_override("h_separation", 6);
 }
 
 void ApplyCheckButtonVisualStyle(godot::CheckButton* CheckButtonNode)
@@ -669,7 +696,7 @@ void WritePropertySettingsJson(const godot::String& PropertySettingsJson)
     return WorkData;
 }
 
-[[nodiscard]] std::vector<std::filesystem::path> GetCandidateRootPaths(const godot::String& ClipStudioCommonRootPath)
+[[nodiscard]] std::vector<std::filesystem::path> GetPotentialRootPaths(const godot::String& ClipStudioCommonRootPath)
 {
     std::vector<std::filesystem::path> CandidateRoots;
 
@@ -713,6 +740,33 @@ void WritePropertySettingsJson(const godot::String& PropertySettingsJson)
         CandidateRoots.emplace_back(ToPath(UserProfile) / "AppData" / "Roaming" / "CELSYSUserData" / "CELSYS" / "CLIPStudioCommon" / "Document");
     }
 
+    return CandidateRoots;
+}
+
+[[nodiscard]] godot::String FindDetectedClipStudioCommonRootPath()
+{
+    for (const std::filesystem::path& CandidateRoot : GetPotentialRootPaths({}))
+    {
+        // The work search accepts both CELSYS directories and CLIPStudioCommon/Document.
+        const std::filesystem::path ClipStudioCommonPath =
+            CandidateRoot.filename() == "Document" ? CandidateRoot.parent_path() : CandidateRoot / "CLIPStudioCommon";
+
+        std::error_code ErrorCode;
+        if (!std::filesystem::is_directory(ClipStudioCommonPath, ErrorCode))
+        {
+            continue;
+        }
+
+        const std::filesystem::path NormalizedPath = std::filesystem::weakly_canonical(ClipStudioCommonPath, ErrorCode);
+        return ToGodotString(ErrorCode ? ClipStudioCommonPath : NormalizedPath);
+    }
+
+    return {};
+}
+
+[[nodiscard]] std::vector<std::filesystem::path> GetCandidateRootPaths(const godot::String& ClipStudioCommonRootPath)
+{
+    const std::vector<std::filesystem::path> CandidateRoots = GetPotentialRootPaths(ClipStudioCommonRootPath);
     std::vector<std::filesystem::path> UniqueRoots;
     std::unordered_set<std::wstring> SeenPaths;
 
@@ -855,6 +909,16 @@ void CspDiscordRpcGdCppMainControl::_ready()
         Viewport->connect("size_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::SyncToViewportSize));
     }
 
+    if (godot::SceneTree* SceneTree = get_tree())
+    {
+        SceneTree->set_auto_accept_quit(false);
+    }
+
+    if (godot::Window* OwnerWindow = get_window())
+    {
+        OwnerWindow->connect("close_requested", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnClosePressed));
+    }
+
     godot::VBoxContainer* RootContainer = memnew(godot::VBoxContainer);
     RootContainer->set_name("RootContainer");
     RootContainer->set_anchors_and_offsets_preset(godot::Control::PRESET_FULL_RECT);
@@ -954,6 +1018,11 @@ void CspDiscordRpcGdCppMainControl::_ready()
     NavigationView->SetSelectedItemChangedCallable(callable_mp(this, &CspDiscordRpcGdCppMainControl::OnNavigationViewSelectedItemChanged));
     ContentBodyContainer->add_child(NavigationView);
 
+    godot::VBoxContainer* ContentPageContainer = CreateNamedControl<godot::VBoxContainer>("ContentPageContainer");
+    ContentPageContainer->set_v_size_flags(godot::Control::SIZE_EXPAND_FILL);
+    ContentPageContainer->add_theme_constant_override("separation", 0);
+    ContentBodyContainer->add_child(ContentPageContainer);
+
     ContentScrollContainer = memnew(godot::ScrollContainer);
     ContentScrollContainer->set_name("ContentScrollContainer");
     ContentScrollContainer->set_horizontal_scroll_mode(godot::ScrollContainer::SCROLL_MODE_AUTO);
@@ -961,7 +1030,46 @@ void CspDiscordRpcGdCppMainControl::_ready()
     ContentScrollContainer->set_follow_focus(true);
     ContentScrollContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
     ContentScrollContainer->set_v_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentBodyContainer->add_child(ContentScrollContainer);
+    ContentPageContainer->add_child(ContentScrollContainer);
+
+    godot::MarginContainer* StatusBarMargin = CreateNamedControl<godot::MarginContainer>("StatusBarMargin");
+    StatusBarMargin->add_theme_constant_override("margin_left", 16);
+    StatusBarMargin->add_theme_constant_override("margin_right", 16);
+    StatusBarMargin->add_theme_constant_override("margin_bottom", 10);
+    ContentPageContainer->add_child(StatusBarMargin);
+
+    godot::PanelContainer* StatusBar = CreateNamedControl<godot::PanelContainer>("StatusBar");
+    StatusBar->set_custom_minimum_size(godot::Vector2(0.0F, 28.0F));
+    godot::Ref<godot::StyleBoxFlat> StatusBarStyle = CreatePanelStyle(godot::Color::hex(0x0e1118ff));
+    StatusBarStyle->set_corner_radius_all(3);
+    StatusBarStyle->set_content_margin(godot::SIDE_LEFT, 8.0F);
+    StatusBarStyle->set_content_margin(godot::SIDE_RIGHT, 8.0F);
+    StatusBarStyle->set_content_margin(godot::SIDE_TOP, 4.0F);
+    StatusBarStyle->set_content_margin(godot::SIDE_BOTTOM, 4.0F);
+    StatusBar->add_theme_stylebox_override("panel", StatusBarStyle);
+    StatusBarMargin->add_child(StatusBar);
+
+    godot::HBoxContainer* StatusBarContent = CreateNamedControl<godot::HBoxContainer>("StatusBarContent");
+    StatusBarContent->add_theme_constant_override("separation", 8);
+    StatusBar->add_child(StatusBarContent);
+
+    StatusDot = CreateNamedControl<godot::PanelContainer>("StatusDot");
+    StatusDot->set_custom_minimum_size(godot::Vector2(8.0F, 8.0F));
+    StatusDot->set_h_size_flags(godot::Control::SIZE_SHRINK_BEGIN);
+    StatusDot->set_v_size_flags(godot::Control::SIZE_SHRINK_CENTER);
+    StatusDot->set_mouse_filter(godot::Control::MOUSE_FILTER_IGNORE);
+    StatusBarContent->add_child(StatusDot);
+
+    StatusLabel = CreateNamedControl<godot::Label>("StatusLabel");
+    ApplyLabelVisualStyle(StatusLabel, godot::Color::hex(0x8c96a6ff));
+    StatusLabel->add_theme_font_size_override("font_size", 13);
+    StatusLabel->set_vertical_alignment(godot::VERTICAL_ALIGNMENT_CENTER);
+    StatusLabel->set_clip_text(true);
+    StatusLabel->set_max_lines_visible(1);
+    StatusLabel->set_text_overrun_behavior(godot::TextServer::OVERRUN_TRIM_ELLIPSIS);
+    StatusLabel->set_mouse_filter(godot::Control::MOUSE_FILTER_PASS);
+    StatusBarContent->add_child(StatusLabel);
+    UpdateStatusText("Discord RPC is disabled.");
 
     godot::MarginContainer* ContentMargin = memnew(godot::MarginContainer);
     ContentMargin->set_name("ContentMargin");
@@ -994,10 +1102,6 @@ void CspDiscordRpcGdCppMainControl::_ready()
     PropertyGridContainer->add_theme_constant_override("h_separation", 12);
     PropertyGridContainer->add_theme_constant_override("v_separation", 12);
     HomeContentContainer->add_child(PropertyGridContainer);
-
-    StatusLabel = CreatePropertyLabel("Discord RPC is disabled.");
-    StatusLabel->set_name("StatusLabel");
-    AddPropertyRow(PropertyGridContainer, "Status", StatusLabel);
 
     DiscordRichPresenceCheckButton = CreateNamedControl<godot::CheckButton>("DiscordRichPresence");
     DiscordRichPresenceCheckButton->set_text("");
@@ -1065,11 +1169,38 @@ void CspDiscordRpcGdCppMainControl::_ready()
     SettingsContentContainer->add_child(SettingsGridContainer);
 
     ClipStudioCommonRootPathLineEdit = CreateNamedControl<godot::LineEdit>("ClipStudioCommonRootPath");
-    ClipStudioCommonRootPathLineEdit->set_placeholder(godot::String::utf8(R"(D:\Documents\CELSYS\CLIPStudioCommon)"));
+    RefreshClipStudioCommonRootPathPlaceholder();
     ApplyLineEditVisualStyle(ClipStudioCommonRootPathLineEdit);
-    ClipStudioCommonRootPathLineEdit->set_tooltip_text("Optional. Set this if you moved the CLIPStudioCommon folder away from the default CELSYS locations.");
     ClipStudioCommonRootPathLineEdit->connect("text_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnPropertySettingsTextChanged));
     AddPropertyRow(SettingsGridContainer, "CLIPStudioCommon Root Path", ClipStudioCommonRootPathLineEdit);
+
+    godot::HBoxContainer* CloseActionContainer = CreateNamedControl<godot::HBoxContainer>("CloseAction");
+    CloseActionContainer->add_theme_constant_override("separation", 8);
+
+    godot::Ref<godot::ButtonGroup> CloseActionButtonGroup;
+    CloseActionButtonGroup.instantiate();
+    CloseActionButtonGroup->set_allow_unpress(false);
+
+    MinimizeToSystemTrayRadioButton = CreateNamedControl<godot::CheckBox>("MinimizeToSystemTray");
+    MinimizeToSystemTrayRadioButton->set_text("Minimize to System Tray");
+    MinimizeToSystemTrayRadioButton->set_button_group(CloseActionButtonGroup);
+    ApplyRadioButtonVisualStyle(MinimizeToSystemTrayRadioButton);
+    CloseActionContainer->add_child(MinimizeToSystemTrayRadioButton);
+
+    CloseApplicationRadioButton = CreateNamedControl<godot::CheckBox>("CloseApplication");
+    CloseApplicationRadioButton->set_text("Close");
+    CloseApplicationRadioButton->set_button_group(CloseActionButtonGroup);
+    ApplyRadioButtonVisualStyle(CloseApplicationRadioButton);
+    CloseActionContainer->add_child(CloseApplicationRadioButton);
+
+    MinimizeToSystemTrayRadioButton->set_pressed(CloseAction == ECloseAction::MinimizeToSystemTray);
+    CloseApplicationRadioButton->set_pressed(CloseAction == ECloseAction::Close);
+
+    MinimizeToSystemTrayRadioButton->connect("toggled", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCloseActionToggled)
+                                                         .bind(static_cast<int32_t>(ECloseAction::MinimizeToSystemTray)));
+    CloseApplicationRadioButton->connect("toggled", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCloseActionToggled)
+                                                    .bind(static_cast<int32_t>(ECloseAction::Close)));
+    AddPropertyRow(SettingsGridContainer, "Window Close Action", CloseActionContainer);
 
     godot::GridContainer* SmallImageGroupGridContainer = CreateCollapsiblePropertyGroup(HomeContentContainer, "SmallImageGroup", "Small Image", true, {});
     SmallImageKeyLineEdit = CreateNamedControl<godot::LineEdit>("SmallImageKey");
@@ -1334,9 +1465,9 @@ void CspDiscordRpcGdCppMainControl::LoadPropertySettings()
         }
     }
 
-    if (PropertySettings.has("DontShowCloseWindowAgain"))
+    if (godot::CheckBox* SelectedRadioButton = CloseAction == ECloseAction::Close ? CloseApplicationRadioButton : MinimizeToSystemTrayRadioButton)
     {
-        bDontShowCloseWindowAgain = static_cast<bool>(PropertySettings["DontShowCloseWindowAgain"]);
+        SelectedRadioButton->set_pressed(true);
     }
 
     if (PropertySettings.has("SelectedCSPWorkPath"))
@@ -1401,7 +1532,6 @@ void CspDiscordRpcGdCppMainControl::SavePropertySettings() const
     PropertySettings["CspIcon"] = static_cast<int32_t>(CspIcon);
     PropertySettings["RichPresenceTextLanguage"] = static_cast<int32_t>(RichPresenceTextLanguage);
     PropertySettings["CloseAction"] = static_cast<int32_t>(CloseAction);
-    PropertySettings["DontShowCloseWindowAgain"] = bDontShowCloseWindowAgain;
     PropertySettings["DiscordRichPresenceEnabled"] =
         DiscordRichPresenceCheckButton != nullptr ? DiscordRichPresenceCheckButton->is_pressed() : false;
     PropertySettings["SelectedCSPWorkPath"] = SelectedCSPWorkPath;
@@ -1452,8 +1582,37 @@ void CspDiscordRpcGdCppMainControl::ApplySelectedCspWorkPath(const godot::String
 
     if (!WorkPath.is_empty())
     {
-        UpdateStatusText(godot::vformat("Selected CSP work: %s", DisplayWorkName));
+        UpdateStatusText(godot::vformat("Selected CSP work: %s", DisplayWorkName), EStatusTone::SUCCESS);
     }
+}
+
+void CspDiscordRpcGdCppMainControl::RefreshClipStudioCommonRootPathPlaceholder() const
+{
+    if (ClipStudioCommonRootPathLineEdit == nullptr)
+    {
+        return;
+    }
+
+    const godot::String DetectedPath = FindDetectedClipStudioCommonRootPath();
+    ClipStudioCommonRootPathLineEdit->set_placeholder(DetectedPath.is_empty() ? godot::String("No CLIPStudioCommon folder detected") : DetectedPath);
+    godot::String TooltipText = "Optional. Set this if you moved the CLIPStudioCommon folder away from the default CELSYS locations.";
+    if (!DetectedPath.is_empty())
+    {
+        TooltipText += "\nDetected path: " + DetectedPath;
+    }
+
+    ClipStudioCommonRootPathLineEdit->set_tooltip_text(TooltipText);
+}
+
+void CspDiscordRpcGdCppMainControl::OnCloseActionToggled(bool bToggled, int32_t NewCloseAction)
+{
+    if (!bToggled || bIsApplyingPropertySettings)
+    {
+        return;
+    }
+
+    CloseAction = static_cast<ECloseAction>(NewCloseAction);
+    SavePropertySettings();
 }
 
 void CspDiscordRpcGdCppMainControl::OnPropertySettingsChanged()
@@ -1575,11 +1734,34 @@ void CspDiscordRpcGdCppMainControl::ExecuteCloseAction(ECloseAction InCloseActio
     }
 }
 
-void CspDiscordRpcGdCppMainControl::UpdateStatusText(const godot::String& StatusText) const
+void CspDiscordRpcGdCppMainControl::UpdateStatusText(const godot::String& StatusText, EStatusTone StatusTone) const
 {
     if (StatusLabel != nullptr)
     {
         StatusLabel->set_text(StatusText);
+        StatusLabel->set_tooltip_text(StatusText);
+    }
+
+    if (StatusDot != nullptr)
+    {
+        godot::Color DotColor;
+        switch (StatusTone)
+        {
+            case EStatusTone::SUCCESS:
+                DotColor = godot::Color::hex(0x81c995ff);
+                break;
+            case EStatusTone::ERROR:
+                DotColor = godot::Color::hex(0xe57373ff);
+                break;
+            case EStatusTone::INFO:
+            default:
+                DotColor = godot::Color::hex(0xe9bd68ff);
+                break;
+        }
+
+        godot::Ref<godot::StyleBoxFlat> DotStyle = CreatePanelStyle(DotColor);
+        DotStyle->set_corner_radius_all(4);
+        StatusDot->add_theme_stylebox_override("panel", DotStyle);
     }
 }
 
@@ -1588,15 +1770,6 @@ void CspDiscordRpcGdCppMainControl::SyncToViewportSize()
     set_size(get_viewport_rect().size);
 
     const godot::Vector2i BoundsSize{ GetViewportBoundsSize(this) };
-    if (CloseWindow != nullptr)
-    {
-        CloseWindow->SetBoundsSize(BoundsSize);
-        if (CloseWindow->is_visible())
-        {
-            CloseWindow->ApplyResponsiveLayout(false);
-        }
-    }
-
     if (WorksWindow != nullptr)
     {
         WorksWindow->SetBoundsSize(BoundsSize);
@@ -1794,6 +1967,11 @@ void CspDiscordRpcGdCppMainControl::UpdateNavigationContentVisibility() const
 void CspDiscordRpcGdCppMainControl::OnNavigationViewSelectedItemChanged(const int32_t SelectedItem)
 {
     SelectedNavigationItem = SelectedItem;
+    if (SelectedNavigationItem == CspDiscordRpcGdCppNavigationView::NAVIGATION_VIEW_ITEM_SETTINGS)
+    {
+        RefreshClipStudioCommonRootPathPlaceholder();
+    }
+
     UpdateNavigationContentVisibility();
 }
 
@@ -1955,39 +2133,8 @@ void CspDiscordRpcGdCppMainControl::SetModalBackgroundVisible(const bool bVisibl
 
 void CspDiscordRpcGdCppMainControl::OnClosePressed()
 {
-    if (bDontShowCloseWindowAgain)
-    {
-        ExecuteCloseAction(CloseAction);
-        return;
-    }
-
-    if (CloseWindow == nullptr)
-    {
-        CloseWindow = memnew(CspDiscordRpcGdCppCloseWindow);
-        CloseWindow->connect("confirmed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCloseWindowConfirmed));
-        CloseWindow->connect("cancelled", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCloseWindowCancelled));
-        CloseWindow->connect("tree_exited", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCloseWindowTreeExited));
-
-        if (godot::Window* OwnerWindow = get_window())
-        {
-            OwnerWindow->add_child(CloseWindow);
-        }
-        else
-        {
-            add_child(CloseWindow);
-        }
-    }
-
-    CloseWindow->SetSelectedCloseAction(static_cast<CspDiscordRpcGdCppCloseWindow::ECloseAction>(CloseAction));
-    CloseWindow->SetDontShowAgain(bDontShowCloseWindowAgain);
-    CloseWindow->set_exclusive(false);
-    CloseWindow->SetBoundsSize(GetViewportBoundsSize(this));
-    CloseWindow->ApplyResponsiveLayout(true);
-    SetModalBackgroundVisible(true);
-    CloseWindow->popup();
-    CloseWindow->ApplyResponsiveLayout(true);
+    ExecuteCloseAction(CloseAction);
 }
-
 
 void CspDiscordRpcGdCppMainControl::OnChooseCspWorkPressed()
 {
@@ -2035,37 +2182,7 @@ void CspDiscordRpcGdCppMainControl::OnCspWorkChosen(const godot::String& WorkNam
 void CspDiscordRpcGdCppMainControl::OnWorksWindowTreeExited()
 {
     WorksWindow = nullptr;
-    SetModalBackgroundVisible(CloseWindow != nullptr && CloseWindow->is_visible());
-}
-
-void CspDiscordRpcGdCppMainControl::OnCloseWindowConfirmed(int32_t InCloseAction, bool bDontShowAgain)
-{
-    switch (static_cast<ECloseAction>(InCloseAction))
-    {
-        case ECloseAction::MinimizeToSystemTray:
-        case ECloseAction::Close:
-            CloseAction = static_cast<ECloseAction>(InCloseAction);
-            break;
-        default:
-            CloseAction = ECloseAction::MinimizeToSystemTray;
-            break;
-    }
-
-    bDontShowCloseWindowAgain = bDontShowAgain;
-    SavePropertySettings();
     SetModalBackgroundVisible(false);
-    ExecuteCloseAction(CloseAction);
-}
-
-void CspDiscordRpcGdCppMainControl::OnCloseWindowCancelled()
-{
-    SetModalBackgroundVisible(WorksWindow != nullptr && WorksWindow->is_visible());
-}
-
-void CspDiscordRpcGdCppMainControl::OnCloseWindowTreeExited()
-{
-    CloseWindow = nullptr;
-    SetModalBackgroundVisible(WorksWindow != nullptr && WorksWindow->is_visible());
 }
 
 void CspDiscordRpcGdCppMainControl::OnCloseStatusIndicatorPressed(int32_t MouseButton, const godot::Vector2i& MousePosition)
@@ -2146,12 +2263,12 @@ void CspDiscordRpcGdCppMainControl::OnDiscordRichPresenceToggled(bool bToggled)
                 DiscordRichPresenceCheckButton->set_pressed_no_signal(false);
             }
 
-            UpdateStatusText("Failed to initialize Discord RPC.");
+            UpdateStatusText("Failed to initialize Discord RPC.", EStatusTone::ERROR);
             return;
         }
 
         PresenceStartTimestamp = static_cast<int64_t>(std::time(nullptr));
-        UpdateStatusText("Discord RPC enabled. Press Update Presence to send the latest values.");
+        UpdateStatusText("Discord RPC enabled. Press Update Presence to send the latest values.", EStatusTone::SUCCESS);
         OnUpdatePresencePressed();
     }
     else

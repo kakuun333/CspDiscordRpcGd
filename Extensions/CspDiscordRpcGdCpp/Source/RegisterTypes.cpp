@@ -1,4 +1,3 @@
-#include "CspDiscordRpcGdCppCloseWindow.h"
 #include "CspDiscordRpcGdCppMainControl.h"
 #include "CspDiscordRpcGdCppWorkItem.h"
 #include "CspDiscordRpcGdCppWorksWindow.h"
@@ -14,7 +13,6 @@ void InitializeModule(godot::ModuleInitializationLevel InitLevel)
     if (InitLevel == godot::MODULE_INITIALIZATION_LEVEL_SCENE)
     {
         GDREGISTER_CLASS(CspDiscordRpcGdCpp::CspDiscordRpcGdCppMainControl);
-        GDREGISTER_CLASS(CspDiscordRpcGdCpp::CspDiscordRpcGdCppCloseWindow);
         GDREGISTER_CLASS(CspDiscordRpcGdCpp::CspDiscordRpcGdCppWorkItem);
         GDREGISTER_CLASS(CspDiscordRpcGdCpp::CspDiscordRpcGdCppWorksWindow);
         GDREGISTER_CLASS(CspDiscordRpcGdCpp::CspDiscordRpcGdCppNavigationViewItem);

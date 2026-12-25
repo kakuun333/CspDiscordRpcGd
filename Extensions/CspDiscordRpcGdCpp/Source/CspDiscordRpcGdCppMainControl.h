@@ -14,6 +14,7 @@ namespace godot
 {
 
 class ColorRect;
+class CheckBox;
 class CheckButton;
 class GridContainer;
 class Label;
@@ -33,7 +34,6 @@ namespace CspDiscordRpcGdCpp
 {
 
 class CspDiscordRpcGdCppWorksWindow;
-class CspDiscordRpcGdCppCloseWindow;
 
 class CspDiscordRpcGdCppMainControl final : public godot::Control
 {
@@ -72,10 +72,19 @@ protected:
     static void _bind_methods();
 
 private:
+    enum class EStatusTone : uint8_t
+    {
+        INFO,
+        SUCCESS,
+        ERROR,
+    };
+
     void SetCspIcon(int32_t NewCspIcon);
     [[nodiscard]] godot::String GetCspIconLargeImageKey() const;
     void LoadPropertySettings();
     void SavePropertySettings() const;
+    void RefreshClipStudioCommonRootPathPlaceholder() const;
+    void OnCloseActionToggled(bool bToggled, int32_t NewCloseAction);
     void ApplySelectedCspWorkPath(const godot::String& WorkPath, const godot::String& FallbackWorkName);
     void OnPropertySettingsChanged();
     void OnPropertySettingsBoolChanged(bool bValue);
@@ -86,7 +95,7 @@ private:
     void ExecuteCloseAction(ECloseAction CloseAction);
     void SetWindowControlButtonHighlight(godot::Button* WindowControlButton, const godot::Color& HighlightColor) const;
     void SetModalBackgroundVisible(bool bVisible);
-    void UpdateStatusText(const godot::String& StatusText) const;
+    void UpdateStatusText(const godot::String& StatusText, EStatusTone StatusTone = EStatusTone::INFO) const;
     void SyncToViewportSize();
     void CaptureRestoreWindowState();
     void RestoreWindowState(bool bRestorePosition) const;
@@ -122,9 +131,6 @@ private:
     void OnClosePressed();
     void OnChooseCspWorkPressed();
     void OnCspWorkChosen(const godot::String& WorkName, const godot::String& WorkPath);
-    void OnCloseWindowConfirmed(int32_t CloseAction, bool bDontShowAgain);
-    void OnCloseWindowCancelled();
-    void OnCloseWindowTreeExited();
     void OnCloseStatusIndicatorPressed(int32_t MouseButton, const godot::Vector2i& MousePosition);
     void OnCloseStatusIndicatorMenuIdPressed(int32_t Id);
     void OnWindowControlButtonMouseEntered(godot::Button* WindowControlButton, int32_t WindowControlButtonStyle);
@@ -150,16 +156,18 @@ private:
     godot::OptionButton* RichPresenceTextLanguageOptionButton{ nullptr };
     godot::Button* UpdatePresenceButton{ nullptr };
     godot::LineEdit* ClipStudioCommonRootPathLineEdit{ nullptr };
+    godot::CheckBox* MinimizeToSystemTrayRadioButton{ nullptr };
+    godot::CheckBox* CloseApplicationRadioButton{ nullptr };
     godot::LineEdit* SmallImageKeyLineEdit{ nullptr };
     godot::LineEdit* SmallImageTextLineEdit{ nullptr };
     godot::LineEdit* Button1LabelLineEdit{ nullptr };
     godot::LineEdit* Button1UrlLineEdit{ nullptr };
     godot::LineEdit* Button2LabelLineEdit{ nullptr };
     godot::LineEdit* Button2UrlLineEdit{ nullptr };
+    godot::PanelContainer* StatusDot{ nullptr };
     godot::Label* StatusLabel{ nullptr };
     godot::PopupMenu* CloseStatusIndicatorMenu{ nullptr };
     godot::StatusIndicator* CloseStatusIndicator{ nullptr };
-    CspDiscordRpcGdCppCloseWindow* CloseWindow{ nullptr };
     CspDiscordRpcGdCppWorksWindow* WorksWindow{ nullptr };
     godot::Vector2i RestoreWindowPosition;
     godot::Vector2i RestoreWindowSize;
@@ -170,7 +178,6 @@ private:
     ECspIcon CspIcon{ ECspIcon::Version5 };
     ERichPresenceTextLanguage RichPresenceTextLanguage{ ERichPresenceTextLanguage::English };
     int32_t SelectedNavigationItem{ CspDiscordRpcGdCppNavigationView::NAVIGATION_VIEW_ITEM_HOME };
-    bool bDontShowCloseWindowAgain{ false };
     bool bIsApplyingPropertySettings{ false };
     bool bHasRestoreWindowState{ false };
     bool bIsWindowMaximized{ false };

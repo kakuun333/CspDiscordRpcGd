@@ -94,8 +94,6 @@ add_library(${PROJECT_NAME} SHARED
         Source/CspDiscordRpcService.h
         Source/CspDiscordRpcGdCppMainControl.cpp
         Source/CspDiscordRpcGdCppMainControl.h
-        Source/CspDiscordRpcGdCppCloseWindow.cpp
-        Source/CspDiscordRpcGdCppCloseWindow.h
         Source/CspDiscordRpcGdCppNavigationView.cpp
         Source/CspDiscordRpcGdCppNavigationView.h
         Source/CspDiscordRpcGdCppNavigationViewItem.cpp
