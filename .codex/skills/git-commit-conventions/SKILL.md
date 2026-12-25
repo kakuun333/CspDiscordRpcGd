@@ -1,3 +1,13 @@
+---
+name: git-commit-conventions
+description: >
+  Enforce consistent, concise, and meaningful Git commit messages
+  using predefined commit types, scope naming conventions, and
+  formatting rules. Use this skill whenever generating, reviewing,
+  validating, or executing Git commits, including when the user
+  requests a commit message or Git commit commands.
+---
+
 ## Git Commit Conventions
 
 All Git commit messages MUST follow the format defined below.
