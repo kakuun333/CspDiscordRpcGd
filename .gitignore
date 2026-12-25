@@ -33,3 +33,5 @@ Export/
 # CspDiscordRpcGd
 Settings.json
 
+# AI Agents
+/.agents/skills/

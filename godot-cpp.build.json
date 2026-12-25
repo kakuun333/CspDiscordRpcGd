@@ -1,0 +1,35 @@
+{
+    "version": 2,
+    "project": {"name": "CspDiscordRpcGd", "root": "."},
+    "gdExtension": {
+        "sourceDirectory": "Extensions/CspDiscordRpcGdCpp",
+        "target": "CspDiscordRpcGdCpp",
+        "buildTarget": "CspDiscordRpcGdCppArtifacts",
+        "backend": "cmake",
+        "deploymentDirectory": "bin",
+        "librarySource": "{cmakeDir}/Artifacts/{configuration}/{libraryName}",
+        "requiredFiles": [
+            "Dependencies/fmt/CMakeLists.txt",
+            "Dependencies/glaze/CMakeLists.txt",
+            "Dependencies/discord-presence/CMakeLists.txt"
+        ],
+        "cmakeArguments": ["-U", "GODOT_CPP_LIB_DEBUG", "-U", "GODOT_CPP_LIB_RELEASE", "-DGODOT_PROJECT_BIN_DIR={deploymentDirectory}"]
+    },
+    "godotCpp": {
+        "sourceDirectory": "Extensions/CspDiscordRpcGdCpp/Dependencies/godot-cpp",
+        "useStaticCpp": true,
+        "debugDevBuild": true,
+        "releaseDevBuild": false
+    },
+    "paths": {
+        "cmake": "{extensionRoot}/Build/CMake/{generator}/{platformName}/{architecture}/{configuration}",
+        "artifacts": "{extensionRoot}/Build/{platformName}/{architecture}/{configuration}",
+        "exportRoot": "Export",
+        "export": "{exportRoot}/{platformName}/{architecture}/{configuration}"
+    },
+    "platforms": {
+        "windows": {"enabled": true, "architecture": "x86_64", "exportPreset": "Windows Desktop"},
+        "macos": {"enabled": true, "architecture": "universal", "exportPreset": "macOS", "macosDeploymentTarget": "10.15"},
+        "linux": {"enabled": false, "architecture": "x86_64", "exportPreset": "Linux"}
+    }
+}

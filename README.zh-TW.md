@@ -8,7 +8,7 @@
   適用於 CLIP STUDIO PAINT 的 Discord Rich Presence 用戶端。
 </h4>
 <h3 align="center">
-  <a href="./README.md">English</a>｜<a href="./README_ja-JP.md">日本語</a>
+  <a href="./README.md">English</a>｜<a href="./README.ja-JP.md">日本語</a>
 </h3>
 
 ## 平台支援
@@ -18,6 +18,10 @@
 | Windows | x86-64 | 支援 |
 | macOS | Universal (Apple Silicon / Intel) | 支援 |
 | Linux | — | 開發中 |
+
+## 從原始碼建置
+
+[Windows 與 macOS 建置步驟](./Docs/BuildProject.zh-TW.md)
 
 ## 功能特色
 

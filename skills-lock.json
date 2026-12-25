@@ -1,0 +1,27 @@
+{
+  "skills": {
+    "cross-framework-ui-components": {
+      "commit": "35c43ab774eb3fc4b727714b24c76adb040bb638",
+      "computedHash": "31e656e9a1ab58ffa31a5b1298563253895d906ab20cada59a41928ccc218e3f",
+      "skillPath": "skills/cross-framework-ui-components/SKILL.md",
+      "source": "kakuun333/CrossFrameworkUiComponents",
+      "sourceType": "github"
+    },
+    "git-commit-conventions": {
+      "commit": "3e3077128902b9cbfe6879389abccfca4d06bfa9",
+      "computedHash": "f82298813e1dd6964e424ffbe1181268399e6d23af781186dfe29492c6ec332d",
+      "ref": "main",
+      "skillPath": "skills/git-commit-conventions/SKILL.md",
+      "source": "kakuun333/AiAgentSkills",
+      "sourceType": "github"
+    },
+    "godot-cpp-guide": {
+      "commit": "68b5aa66f1e4baedfb7fe9218f36d94f0fef9f8a",
+      "computedHash": "4e2bd1acdd5752541ecfc882e0578a685e3b96d10be80785ac82a9fd8e48407d",
+      "skillPath": "skills/godot-cpp-guide/SKILL.md",
+      "source": "kakuun333/AiAgentSkills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

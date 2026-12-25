@@ -8,7 +8,7 @@
   CLIP STUDIO PAINT 用の Discord Rich Presence クライアントです。
 </h4>
 <h3 align="center">
-  <a href="./README_zh-TW.md">繁體中文</a>｜<a href="./README.md">English</a>
+  <a href="./README.zh-TW.md">繁體中文</a>｜<a href="./README.md">English</a>
 </h3>
 
 ## 対応プラットフォーム
@@ -18,6 +18,10 @@
 | Windows | x86-64 | 対応 |
 | macOS | Universal (Apple Silicon / Intel) | 対応 |
 | Linux | — | 開発中 |
+
+## ソースからのビルド
+
+[Windows と macOS のビルド手順](./Docs/BuildProject.ja-JP.md)
 
 ## 特徴
 

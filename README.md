@@ -10,7 +10,7 @@
 </h4>
 
 <h3 align="center">
-  <a href="./README_zh-TW.md">繁體中文</a>｜<a href="./README_ja-JP.md">日本語</a>
+  <a href="./README.zh-TW.md">繁體中文</a>｜<a href="./README.ja-JP.md">日本語</a>
 </h3>
 
 ## Platform Support
@@ -20,6 +20,10 @@
 | Windows | x86-64 | Supported |
 | macOS | Universal (Apple Silicon / Intel) | Supported |
 | Linux | — | Work in progress |
+
+## Building from source
+
+[Build instructions for Windows and macOS](./Docs/BuildProject.en-US.md)
 
 ## Features
 
