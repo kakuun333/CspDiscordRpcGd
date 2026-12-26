@@ -87,6 +87,8 @@ file(GLOB_RECURSE UI_SOURCES CONFIGURE_DEPENDS "Source/Ui/*.cpp" "Source/Ui/*.h"
 add_library(${PROJECT_NAME} SHARED
         ${UI_SOURCES}
         Source/RegisterTypes.cpp
+        Source/Platform/SingleInstance.cpp
+        Source/Platform/SingleInstance.h
         Source/CspDiscordRpcService.cpp
         Source/CspDiscordRpcService.h
         Source/CspDiscordRpcGdCppMainControl.cpp

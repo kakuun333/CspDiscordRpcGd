@@ -597,6 +597,21 @@ void CspDiscordRpcGdCppMainControl::_bind_methods()
 
 void CspDiscordRpcGdCppMainControl::_ready()
 {
+    // Editor previews and test scenes do not own the installed application's session.
+    const bool Exported = !godot::OS::get_singleton()->has_feature("editor");
+    if (Exported)
+    {
+        const auto Result = Instance.Acquire();
+        if (Result != SingleInstance::Result::Primary)
+        {
+            set_process(false);
+            set_process_input(false);
+            if (Result == SingleInstance::Result::Failed) ERR_PRINT("Could not acquire the application instance lock.");
+            get_tree()->quit(Result == SingleInstance::Result::Failed ? 1 : 0);
+            return;
+        }
+    }
+    set_process(Exported);
     set_name("CspDiscordRpcGdCppMainControl");
     set_clip_contents(false);
     set_anchors_and_offsets_preset(godot::Control::PRESET_FULL_RECT);
@@ -768,12 +783,30 @@ void CspDiscordRpcGdCppMainControl::_input(const godot::Ref<godot::InputEvent>& 
     if (!WorkBrowser) Ui::ReleaseEditor(this, Event);
 }
 
+void CspDiscordRpcGdCppMainControl::_process(double Delta)
+{
+    ActivationDelay -= Delta;
+    if (ActivationDelay > 0) return;
+    ActivationDelay = 0.1;
+    if (!Instance.ConsumeActivation()) return;
+    if (auto* Owner = get_window())
+    {
+        if (Owner->get_mode() == godot::Window::MODE_MINIMIZED || (CloseStatusIndicator && CloseStatusIndicator->is_visible()))
+            SetWindowVisibility(Owner, true);
+        else
+            Owner->grab_focus();
+        HideCloseStatusIndicator();
+        godot::DisplayServer::get_singleton()->window_move_to_foreground(Owner->get_window_id());
+    }
+}
+
 void CspDiscordRpcGdCppMainControl::_exit_tree()
 {
     if (!Workspace) return;
     SavePropertySettings();
     CspDiscordRpcService::Get().Shutdown();
     PresenceStartTimestamp = 0;
+    Instance.Release();
 }
 
 void CspDiscordRpcGdCppMainControl::SetRichPresenceTextLanguage(int32_t NewRichPresenceTextLanguage)

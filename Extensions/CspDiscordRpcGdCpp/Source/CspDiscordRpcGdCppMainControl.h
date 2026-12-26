@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CspDiscordRpcGdCppWorkData.h"
+#include "Platform/SingleInstance.h"
 #include "godot_cpp/classes/control.hpp"
 #include "godot_cpp/classes/display_server.hpp"
 #include "godot_cpp/classes/input_event.hpp"
@@ -53,6 +54,7 @@ public:
     CspDiscordRpcGdCppMainControl() = default;
 
     virtual void _ready() override;
+    void _process(double Delta) override;
     virtual void _input(const godot::Ref<godot::InputEvent>& Event) override;
     virtual void _exit_tree() override;
     void SetRichPresenceTextLanguage(int32_t NewRichPresenceTextLanguage);
@@ -62,6 +64,8 @@ protected:
     static void _bind_methods();
 
 private:
+    SingleInstance Instance;
+    double ActivationDelay = 0;
     enum class EStatusTone : uint8_t
     {
         INFO,
