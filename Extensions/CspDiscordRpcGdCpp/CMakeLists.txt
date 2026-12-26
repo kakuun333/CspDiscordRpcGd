@@ -46,17 +46,12 @@ set(GLAZE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Dependencies/glaze")
 # Generate Resource SVG
 set(RESOURCE_SVG_FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Icon.svg"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Restore.svg"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Close.svg"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Expand.svg"
         "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Collapse.svg"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Minimize.svg"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Maximize.svg"
         "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Warning.svg"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Home.svg"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Settings.svg"
-        "${CMAKE_CURRENT_SOURCE_DIR}/Resources/Icons/Menu.svg"
 )
+
+file(GLOB CFUC_ICONS CONFIGURE_DEPENDS "Resources/Icons/Standard/*.svg")
+list(APPEND RESOURCE_SVG_FILES ${CFUC_ICONS})
 
 generate_embedded_svg_header(GENERATED_SVG_HEADER
         NAMESPACE "${PROJECT_NAME}::EmbeddedSvgResources"
@@ -88,21 +83,17 @@ add_subdirectory("${DISCORD_PRESENCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/Dependen
 
 # Create a Dynamic Link Library Target
 # Note: Godot requires GDExtension to be either a MODULE or SHARED library.
+file(GLOB_RECURSE UI_SOURCES CONFIGURE_DEPENDS "Source/Ui/*.cpp" "Source/Ui/*.h")
 add_library(${PROJECT_NAME} SHARED
+        ${UI_SOURCES}
         Source/RegisterTypes.cpp
         Source/CspDiscordRpcService.cpp
         Source/CspDiscordRpcService.h
         Source/CspDiscordRpcGdCppMainControl.cpp
         Source/CspDiscordRpcGdCppMainControl.h
-        Source/CspDiscordRpcGdCppNavigationView.cpp
-        Source/CspDiscordRpcGdCppNavigationView.h
-        Source/CspDiscordRpcGdCppNavigationViewItem.cpp
-        Source/CspDiscordRpcGdCppNavigationViewItem.h
         Source/CspDiscordRpcGdCppWorkData.h
-        Source/CspDiscordRpcGdCppWorkItem.cpp
-        Source/CspDiscordRpcGdCppWorkItem.h
-        Source/CspDiscordRpcGdCppWorksWindow.cpp
-        Source/CspDiscordRpcGdCppWorksWindow.h
+        Source/CspDiscordRpcGdCppWorkBrowser.cpp
+        Source/CspDiscordRpcGdCppWorkBrowser.h
         ${GENERATED_BINARY_HEADER}
         ${GENERATED_SVG_HEADER}
 )

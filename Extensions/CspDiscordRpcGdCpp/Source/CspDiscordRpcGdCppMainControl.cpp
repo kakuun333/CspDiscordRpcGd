@@ -1,46 +1,31 @@
 #include "CspDiscordRpcGdCppMainControl.h"
 
-#include "CspDiscordRpcGdCppNavigationView.h"
 #include "CspDiscordRpcGdCppWorkData.h"
-#include "CspDiscordRpcGdCppWorksWindow.h"
+#include "CspDiscordRpcGdCppWorkBrowser.h"
 #include "CspDiscordRpcService.h"
-#include "Generated/EmbeddedBinaryResources.h"
-#include "Generated/EmbeddedSvgResources.h"
+#include "Ui/Components/Project/CspHome.h"
+#include "Ui/Components/Project/CspPropertyGroup.h"
+#include "Ui/Components/Project/CspSettings.h"
+#include "Ui/Components/Project/CspWorkspace.h"
+#include "godot_cpp/classes/engine.hpp"
 #if defined(MACOS_ENABLED)
-#include "Platform/MacOsWindowUtils.h"
+    #include "Platform/MacOsWindowUtils.h"
 #endif
-#include "godot_cpp/classes/button.hpp"
-#include "godot_cpp/classes/button_group.hpp"
-#include "godot_cpp/classes/check_box.hpp"
-#include "godot_cpp/classes/check_button.hpp"
-#include "godot_cpp/classes/color_rect.hpp"
+#include "godot_cpp/classes/translation_server.hpp"
 #if defined(MACOS_ENABLED)
-#include "godot_cpp/classes/dir_access.hpp"
+    #include "godot_cpp/classes/dir_access.hpp"
 #endif
 #include "godot_cpp/classes/display_server.hpp"
 #if defined(MACOS_ENABLED)
-#include "godot_cpp/classes/file_access.hpp"
+    #include "godot_cpp/classes/file_access.hpp"
 #endif
-#include "godot_cpp/classes/grid_container.hpp"
-#include "godot_cpp/classes/h_box_container.hpp"
-#include "godot_cpp/classes/image.hpp"
-#include "godot_cpp/classes/image_texture.hpp"
 #include "godot_cpp/classes/input_event.hpp"
 #include "godot_cpp/classes/input_event_mouse_button.hpp"
 #include "godot_cpp/classes/json.hpp"
-#include "godot_cpp/classes/label.hpp"
-#include "godot_cpp/classes/line_edit.hpp"
-#include "godot_cpp/classes/margin_container.hpp"
-#include "godot_cpp/classes/option_button.hpp"
 #include "godot_cpp/classes/os.hpp"
-#include "godot_cpp/classes/panel_container.hpp"
 #include "godot_cpp/classes/popup_menu.hpp"
 #include "godot_cpp/classes/scene_tree.hpp"
-#include "godot_cpp/classes/scroll_container.hpp"
 #include "godot_cpp/classes/status_indicator.hpp"
-#include "godot_cpp/classes/style_box_flat.hpp"
-#include "godot_cpp/classes/texture_rect.hpp"
-#include "godot_cpp/classes/v_box_container.hpp"
 #include "godot_cpp/classes/viewport.hpp"
 #include "godot_cpp/classes/window.hpp"
 #include "godot_cpp/classes/xml_parser.hpp"
@@ -51,11 +36,9 @@
 #include "godot_cpp/variant/callable.hpp"
 #include "godot_cpp/variant/color.hpp"
 #include "godot_cpp/variant/dictionary.hpp"
-#include "godot_cpp/variant/packed_byte_array.hpp"
 #include "godot_cpp/variant/vector2.hpp"
 #include <algorithm>
 #include <cstdint>
-#include <cstring>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -75,9 +58,6 @@ constexpr const char* SettingsFileName = "Settings.json";
 constexpr const char* MacOsSettingsDirectoryName = "CspDiscordRpcGd";
 constexpr const char* MacOsSettingsFilePath = "user://Settings.json";
 #endif
-constexpr int32_t CspIconMaxWidth = 48;
-constexpr int32_t CspIconTextureSize = CspIconMaxWidth * 2;
-
 using CspDiscordRpcGdCpp::CspDiscordRpcGdCppWorkData;
 
 enum class ERichPresenceTextType : uint8_t
@@ -87,285 +67,10 @@ enum class ERichPresenceTextType : uint8_t
     LargeImageText,
 };
 
-enum class EWindowControlButtonStyle : int32_t
-{
-    Default = 0,
-    Close,
-};
-
 [[nodiscard]] bool IsMacOs()
 {
     const godot::OS* OperatingSystem{ godot::OS::get_singleton() };
     return OperatingSystem != nullptr && OperatingSystem->get_name() == godot::String("macOS");
-}
-
-[[nodiscard]] godot::Vector2i RoundVector2ToVector2i(const godot::Vector2& Value)
-{
-    return { static_cast<int32_t>(Value.x + (Value.x >= 0.0F ? 0.5F : -0.5F)),
-             static_cast<int32_t>(Value.y + (Value.y >= 0.0F ? 0.5F : -0.5F)) };
-}
-
-[[nodiscard]] godot::Vector2i GetViewportBoundsSize(godot::Control* ControlNode)
-{
-    if (ControlNode == nullptr)
-    {
-        return {};
-    }
-
-    return RoundVector2ToVector2i(ControlNode->get_viewport_rect().size);
-}
-[[nodiscard]] godot::Ref<godot::Texture2D> CreateTextureFromSvg(const godot::String SvgContent)
-{
-    ERR_FAIL_COND_V_MSG(SvgContent.is_empty(), {}, "Missing embedded SVG content.");
-
-    godot::Ref<godot::Image> Image;
-    Image.instantiate();
-
-    const godot::Error LoadError = Image->load_svg_from_string(SvgContent, 1.0f);
-    ERR_FAIL_COND_V_MSG(LoadError != godot::OK, {}, godot::vformat("Failed to load embedded SVG. Error code: %d", static_cast<int32_t>(LoadError)));
-
-    return godot::ImageTexture::create_from_image(Image);
-}
-
-[[nodiscard]] godot::Ref<godot::Texture2D> CreateTextureFromPng(const uint8_t* PngData, int64_t PngDataSize)
-{
-    ERR_FAIL_NULL_V_MSG(PngData, {}, "Missing embedded PNG data.");
-    ERR_FAIL_COND_V_MSG(PngDataSize <= 0, {}, "Embedded PNG data is empty.");
-
-    godot::PackedByteArray PngBuffer;
-    PngBuffer.resize(PngDataSize);
-    std::memcpy(PngBuffer.ptrw(), PngData, static_cast<size_t>(PngDataSize));
-
-    godot::Ref<godot::Image> Image;
-    Image.instantiate();
-
-    const godot::Error LoadError = Image->load_png_from_buffer(PngBuffer);
-    ERR_FAIL_COND_V_MSG(LoadError != godot::OK, {}, godot::vformat("Failed to load embedded PNG. Error code: %d", static_cast<int32_t>(LoadError)));
-
-    Image->resize(CspIconTextureSize, CspIconTextureSize, godot::Image::INTERPOLATE_LANCZOS);
-
-    const godot::Error MipmapError = Image->generate_mipmaps();
-    ERR_FAIL_COND_V_MSG(MipmapError != godot::OK, {}, godot::vformat("Failed to generate mipmaps for embedded PNG. Error code: %d", static_cast<int32_t>(MipmapError)));
-
-    return godot::ImageTexture::create_from_image(Image);
-}
-
-[[nodiscard]] bool IsLineEditUnderMouse(godot::Control* ControlNode, const godot::Vector2& MousePosition)
-{
-    if (ControlNode == nullptr || !ControlNode->is_visible_in_tree())
-    {
-        return false;
-    }
-
-    if (godot::Object::cast_to<godot::LineEdit>(ControlNode) != nullptr && ControlNode->get_global_rect().has_point(MousePosition))
-    {
-        return true;
-    }
-
-    for (int32_t ChildIndex{}; ChildIndex < ControlNode->get_child_count(); ++ChildIndex)
-    {
-        godot::Control* ChildControl{ godot::Object::cast_to<godot::Control>(ControlNode->get_child(ChildIndex)) };
-        if (ChildControl != nullptr && IsLineEditUnderMouse(ChildControl, MousePosition))
-        {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-void ReleaseFocusedLineEditOnOutsideMouseClick(godot::Control* RootControl, const godot::Ref<godot::InputEvent>& Event)
-{
-    const godot::Ref<godot::InputEventMouseButton> MouseButton{ Event };
-    if (!MouseButton.is_valid() || !MouseButton->is_pressed() || MouseButton->get_button_index() != godot::MOUSE_BUTTON_LEFT)
-    {
-        return;
-    }
-
-    if (RootControl == nullptr)
-    {
-        return;
-    }
-
-    godot::Viewport* Viewport{ RootControl->get_viewport() };
-    if (Viewport == nullptr)
-    {
-        return;
-    }
-
-    godot::LineEdit* FocusedLineEdit{ godot::Object::cast_to<godot::LineEdit>(Viewport->gui_get_focus_owner()) };
-    if (FocusedLineEdit == nullptr || IsLineEditUnderMouse(RootControl, MouseButton->get_position()))
-    {
-        return;
-    }
-
-    FocusedLineEdit->release_focus();
-}
-
-void ApplyLabelVisualStyle(godot::Label* LabelNode, const godot::Color& Color = godot::Color::hex(0xe0e0e0ff));
-
-godot::Label* CreatePropertyLabel(const godot::String& Text)
-{
-    godot::Label* PropertyLabel = memnew(godot::Label);
-    PropertyLabel->set_text(Text);
-    PropertyLabel->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    PropertyLabel->set_vertical_alignment(godot::VERTICAL_ALIGNMENT_CENTER);
-    ApplyLabelVisualStyle(PropertyLabel);
-    return PropertyLabel;
-}
-
-template<typename TControl>
-TControl* CreateNamedControl(const godot::String& Name)
-{
-    TControl* Control = memnew(TControl);
-    Control->set_name(Name);
-    Control->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    return Control;
-}
-
-godot::Ref<godot::StyleBoxFlat> CreatePanelStyle(const godot::Color& BackgroundColor)
-{
-    godot::Ref<godot::StyleBoxFlat> PanelStyle;
-    PanelStyle.instantiate();
-    PanelStyle->set_bg_color(BackgroundColor);
-    PanelStyle->set_content_margin(godot::SIDE_LEFT, 0.0F);
-    PanelStyle->set_content_margin(godot::SIDE_TOP, 0.0F);
-    PanelStyle->set_content_margin(godot::SIDE_RIGHT, 0.0F);
-    PanelStyle->set_content_margin(godot::SIDE_BOTTOM, 0.0F);
-    return PanelStyle;
-}
-
-[[nodiscard]] godot::Ref<godot::StyleBoxFlat> CreatePanelStyle(const godot::Color& BackgroundColor, const godot::Color& BorderColor)
-{
-    godot::Ref<godot::StyleBoxFlat> PanelStyle = CreatePanelStyle(BackgroundColor);
-    PanelStyle->set_border_color(BorderColor);
-    PanelStyle->set_border_width(godot::SIDE_LEFT, 1);
-    PanelStyle->set_border_width(godot::SIDE_TOP, 1);
-    PanelStyle->set_border_width(godot::SIDE_RIGHT, 1);
-    PanelStyle->set_border_width(godot::SIDE_BOTTOM, 1);
-    return PanelStyle;
-}
-
-[[nodiscard]] godot::Ref<godot::StyleBoxFlat> CreateButtonStyle(const godot::Color& BackgroundColor, const godot::Color& BorderColor)
-{
-    godot::Ref<godot::StyleBoxFlat> ButtonStyle = CreatePanelStyle(BackgroundColor);
-    ButtonStyle->set_corner_radius_all(4);
-    ButtonStyle->set_border_color(BorderColor);
-    ButtonStyle->set_border_width(godot::SIDE_LEFT, 1);
-    ButtonStyle->set_border_width(godot::SIDE_TOP, 1);
-    ButtonStyle->set_border_width(godot::SIDE_RIGHT, 1);
-    ButtonStyle->set_border_width(godot::SIDE_BOTTOM, 1);
-    ButtonStyle->set_content_margin(godot::SIDE_LEFT, 10.0F);
-    ButtonStyle->set_content_margin(godot::SIDE_TOP, 4.0F);
-    ButtonStyle->set_content_margin(godot::SIDE_RIGHT, 10.0F);
-    ButtonStyle->set_content_margin(godot::SIDE_BOTTOM, 4.0F);
-    return ButtonStyle;
-}
-
-void ApplyButtonVisualStyle(godot::Button* ButtonNode, const bool bPrimary = false)
-{
-    if (ButtonNode == nullptr)
-    {
-        return;
-    }
-
-    const godot::Color NormalColor = bPrimary ? godot::Color::hex(0x33445cff) : godot::Color::hex(0x242a36ff);
-    const godot::Color HoverColor = bPrimary ? godot::Color::hex(0x405a78ff) : godot::Color::hex(0x30394aff);
-    const godot::Color PressedColor = bPrimary ? godot::Color::hex(0x2d3b52ff) : godot::Color::hex(0x202631ff);
-    const godot::Color BorderColor = bPrimary ? godot::Color::hex(0x526982ff) : godot::Color::hex(0x3b4558ff);
-
-    ButtonNode->set_focus_mode(godot::Control::FOCUS_NONE);
-    ButtonNode->add_theme_stylebox_override("normal", CreateButtonStyle(NormalColor, BorderColor));
-    ButtonNode->add_theme_stylebox_override("hover", CreateButtonStyle(HoverColor, godot::Color::hex(0x6dabe4ff)));
-    ButtonNode->add_theme_stylebox_override("pressed", CreateButtonStyle(PressedColor, godot::Color::hex(0x6dabe4ff)));
-    ButtonNode->add_theme_stylebox_override("focus", CreateButtonStyle(NormalColor, BorderColor));
-    ButtonNode->add_theme_color_override("font_color", godot::Color::hex(0xe0e0e0ff));
-    ButtonNode->add_theme_color_override("font_hover_color", godot::Color::hex(0xffffffff));
-    ButtonNode->add_theme_color_override("font_pressed_color", godot::Color::hex(0xffffffff));
-    ButtonNode->add_theme_color_override("font_focus_color", godot::Color::hex(0xe0e0e0ff));
-    ButtonNode->add_theme_color_override("font_disabled_color", godot::Color::hex(0x7a8293ff));
-}
-
-void ApplyRadioButtonVisualStyle(godot::CheckBox* RadioButton)
-{
-    const godot::Color BackgroundColor = godot::Color::hex(0x242a36ff);
-    const godot::Color BorderColor = godot::Color::hex(0x3b4558ff);
-    const godot::Color HighlightColor = godot::Color::hex(0x6dabe4ff);
-
-    RadioButton->add_theme_stylebox_override("normal", CreateButtonStyle(BackgroundColor, BorderColor));
-    RadioButton->add_theme_stylebox_override("hover", CreateButtonStyle(BackgroundColor, HighlightColor));
-    RadioButton->add_theme_stylebox_override("pressed", CreateButtonStyle(BackgroundColor, HighlightColor));
-    RadioButton->add_theme_stylebox_override("hover_pressed", CreateButtonStyle(BackgroundColor, HighlightColor));
-    RadioButton->add_theme_stylebox_override("disabled", CreateButtonStyle(BackgroundColor, BorderColor));
-
-    godot::Ref<godot::StyleBoxFlat> FocusStyle = CreateButtonStyle(BackgroundColor, HighlightColor);
-    FocusStyle->set_draw_center(false);
-    FocusStyle->set_border_width_all(2);
-    RadioButton->add_theme_stylebox_override("focus", FocusStyle);
-    RadioButton->add_theme_font_size_override("font_size", 14);
-    RadioButton->add_theme_color_override("font_color", godot::Color::hex(0xe0e0e0ff));
-    RadioButton->add_theme_color_override("font_hover_color", godot::Color::hex(0xffffffff));
-    RadioButton->add_theme_color_override("font_pressed_color", godot::Color::hex(0xffffffff));
-    RadioButton->add_theme_color_override("font_hover_pressed_color", godot::Color::hex(0xffffffff));
-    RadioButton->add_theme_color_override("font_focus_color", godot::Color::hex(0xe0e0e0ff));
-    RadioButton->add_theme_color_override("font_disabled_color", godot::Color::hex(0x7a8293ff));
-    RadioButton->add_theme_constant_override("h_separation", 6);
-}
-
-void ApplyCheckButtonVisualStyle(godot::CheckButton* CheckButtonNode)
-{
-    if (CheckButtonNode == nullptr)
-    {
-        return;
-    }
-
-    CheckButtonNode->set_focus_mode(godot::Control::FOCUS_NONE);
-    CheckButtonNode->add_theme_stylebox_override("normal", CreateButtonStyle(godot::Color::hex(0x33445cff), godot::Color::hex(0x526982ff)));
-    CheckButtonNode->add_theme_stylebox_override("hover", CreateButtonStyle(godot::Color::hex(0x405a78ff), godot::Color::hex(0x6dabe4ff)));
-    CheckButtonNode->add_theme_stylebox_override("pressed", CreateButtonStyle(godot::Color::hex(0x2f6fa6ff), godot::Color::hex(0x9fcef7ff)));
-    CheckButtonNode->add_theme_stylebox_override("hover_pressed", CreateButtonStyle(godot::Color::hex(0x3c83c2ff), godot::Color::hex(0xb8dcfbff)));
-    CheckButtonNode->add_theme_stylebox_override("focus", CreateButtonStyle(godot::Color::hex(0x33445cff), godot::Color::hex(0x6dabe4ff)));
-    CheckButtonNode->add_theme_color_override("font_color", godot::Color::hex(0xffffffff));
-    CheckButtonNode->add_theme_color_override("font_hover_color", godot::Color::hex(0xffffffff));
-    CheckButtonNode->add_theme_color_override("font_pressed_color", godot::Color::hex(0xffffffff));
-    CheckButtonNode->add_theme_color_override("font_hover_pressed_color", godot::Color::hex(0xffffffff));
-    CheckButtonNode->add_theme_color_override("font_focus_color", godot::Color::hex(0xffffffff));
-}
-
-void ApplyTitleBarLabelVisualStyle(godot::Label* LabelNode)
-{
-    if (LabelNode == nullptr)
-    {
-        return;
-    }
-
-    LabelNode->add_theme_font_size_override("font_size", 15);
-    LabelNode->add_theme_color_override("font_color", godot::Color::hex(0xe0e0e0ff));
-}
-
-void ApplyLabelVisualStyle(godot::Label* LabelNode, const godot::Color& Color)
-{
-    if (LabelNode == nullptr)
-    {
-        return;
-    }
-
-    LabelNode->add_theme_color_override("font_color", Color);
-    LabelNode->add_theme_font_size_override("font_size", 14);
-}
-
-void ApplyLineEditVisualStyle(godot::LineEdit* LineEditNode)
-{
-    if (LineEditNode == nullptr)
-    {
-        return;
-    }
-
-    LineEditNode->add_theme_stylebox_override("normal", CreateButtonStyle(godot::Color::hex(0x202631ff), godot::Color::hex(0x3b4558ff)));
-    LineEditNode->add_theme_stylebox_override("focus", CreateButtonStyle(godot::Color::hex(0x202631ff), godot::Color::hex(0x6dabe4ff)));
-    LineEditNode->add_theme_color_override("font_color", godot::Color::hex(0xe0e0e0ff));
-    LineEditNode->add_theme_color_override("font_placeholder_color", godot::Color::hex(0x7a8293ff));
-    LineEditNode->add_theme_color_override("caret_color", godot::Color::hex(0xffffffff));
 }
 
 [[nodiscard]] godot::String ToGodotString(const std::filesystem::path& Path)
@@ -877,11 +582,6 @@ void CspDiscordRpcGdCppMainControl::_bind_methods()
     godot::ClassDB::bind_method(godot::D_METHOD("on_csp_work_chosen", "work_name", "work_path"), &CspDiscordRpcGdCppMainControl::OnCspWorkChosen);
     godot::ClassDB::bind_method(godot::D_METHOD("on_close_status_indicator_menu_id_pressed", "id"),
                                 &CspDiscordRpcGdCppMainControl::OnCloseStatusIndicatorMenuIdPressed);
-    godot::ClassDB::bind_method(godot::D_METHOD("on_window_control_button_mouse_entered", "window_control_button", "window_control_button_style"),
-                                &CspDiscordRpcGdCppMainControl::OnWindowControlButtonMouseEntered);
-    godot::ClassDB::bind_method(godot::D_METHOD("on_window_control_button_mouse_exited", "window_control_button"),
-                                &CspDiscordRpcGdCppMainControl::OnWindowControlButtonMouseExited);
-    godot::ClassDB::bind_method(godot::D_METHOD("on_collapsible_property_group_toggled", "toggle_button", "content_container"), &CspDiscordRpcGdCppMainControl::OnCollapsiblePropertyGroupToggled);
     godot::ClassDB::bind_method(godot::D_METHOD("on_csp_icon_selected", "selected_index"), &CspDiscordRpcGdCppMainControl::OnCspIconSelected);
     godot::ClassDB::bind_method(godot::D_METHOD("on_rich_presence_text_language_selected", "selected_index"), &CspDiscordRpcGdCppMainControl::OnRichPresenceTextLanguageSelected);
     godot::ClassDB::bind_method(godot::D_METHOD("on_update_presence_pressed"), &CspDiscordRpcGdCppMainControl::OnUpdatePresencePressed);
@@ -919,338 +619,55 @@ void CspDiscordRpcGdCppMainControl::_ready()
         OwnerWindow->connect("close_requested", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnClosePressed));
     }
 
-    godot::VBoxContainer* RootContainer = memnew(godot::VBoxContainer);
-    RootContainer->set_name("RootContainer");
-    RootContainer->set_anchors_and_offsets_preset(godot::Control::PRESET_FULL_RECT);
-    RootContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    RootContainer->set_v_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    RootContainer->set_clip_contents(true);
-    RootContainer->add_theme_constant_override("separation", 0);
-    add_child(RootContainer);
 
-    godot::PanelContainer* TitleBarPanel = memnew(godot::PanelContainer);
-    TitleBarPanel->set_name("TitleBarPanel");
-    TitleBarPanel->set_custom_minimum_size(godot::Vector2(0.0f, 40.0f));
-    TitleBarPanel->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    TitleBarPanel->set_clip_contents(true);
-    godot::Ref<godot::StyleBoxFlat> TitleBarPanelStyle = CreatePanelStyle(godot::Color::hex(0x1c1f29ff));
-    TitleBarPanelStyle->set_border_color(godot::Color::hex(0x6dabe4ff));
-    TitleBarPanelStyle->set_border_width(godot::SIDE_BOTTOM, 1);
-    TitleBarPanel->add_theme_stylebox_override("panel", TitleBarPanelStyle);
-    RootContainer->add_child(TitleBarPanel);
-
-    godot::HBoxContainer* TitleBarContainer = memnew(godot::HBoxContainer);
-    TitleBarContainer->set_name("TitleBarContainer");
-    TitleBarContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    TitleBarContainer->set_clip_contents(true);
-    TitleBarContainer->add_theme_constant_override("separation", 4);
-    TitleBarPanel->add_child(TitleBarContainer);
-
-    godot::MarginContainer* TitleBarIconMargin = memnew(godot::MarginContainer);
-    TitleBarIconMargin->set_name("TitleBarIconMargin");
-    TitleBarIconMargin->add_theme_constant_override("margin_left", 8);
-
-    godot::TextureRect* TitleBarIcon = memnew(godot::TextureRect);
-    TitleBarIcon->set_name("TitleBarIcon");
-    TitleBarIcon->set_custom_minimum_size(godot::Vector2(20.0f, 20.0f));
-    TitleBarIcon->set_stretch_mode(godot::TextureRect::STRETCH_KEEP_ASPECT_CENTERED);
-    TitleBarIcon->set_expand_mode(godot::TextureRect::EXPAND_IGNORE_SIZE);
-    TitleBarIcon->set_texture(CreateTextureFromSvg(EmbeddedSvgResources::Icon));
-
-    TitleBarIconMargin->add_child(TitleBarIcon);
-    TitleBarContainer->add_child(TitleBarIconMargin);
-
-    godot::Label* TitleBarLabel = CreateTitleBarLabel("CspDiscordRpcGd", "");
-    TitleBarLabel->connect("gui_input", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnTitleBarGuiInput));
-    TitleBarContainer->add_child(TitleBarLabel);
-
-    MinimizeButton = CreateWindowControlButton(CreateTextureFromSvg(EmbeddedSvgResources::Minimize), "Minimize");
-    SetWindowControlButtonHighlight(MinimizeButton, godot::Color(0.0f, 0.0f, 0.0f, 0.0f));
-    MinimizeButton->connect("pressed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnMinimizePressed));
-    MinimizeButton->connect("mouse_entered",
-                            callable_mp(this, &CspDiscordRpcGdCppMainControl::OnWindowControlButtonMouseEntered)
-                                .bind(MinimizeButton, static_cast<int32_t>(EWindowControlButtonStyle::Default)));
-    MinimizeButton->connect("mouse_exited", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnWindowControlButtonMouseExited).bind(MinimizeButton));
-    TitleBarContainer->add_child(MinimizeButton);
-
-    MaximizeButton = CreateWindowControlButton(CreateTextureFromSvg(EmbeddedSvgResources::Maximize), "Toggle maximize");
-    SetWindowControlButtonHighlight(MaximizeButton, godot::Color(0.0f, 0.0f, 0.0f, 0.0f));
-    MaximizeButton->connect("pressed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnMaximizePressed));
-    MaximizeButton->connect("mouse_entered",
-                            callable_mp(this, &CspDiscordRpcGdCppMainControl::OnWindowControlButtonMouseEntered)
-                                .bind(MaximizeButton, static_cast<int32_t>(EWindowControlButtonStyle::Default)));
-    MaximizeButton->connect("mouse_exited", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnWindowControlButtonMouseExited).bind(MaximizeButton));
-    TitleBarContainer->add_child(MaximizeButton);
-
-    CloseButton = CreateWindowControlButton(CreateTextureFromSvg(EmbeddedSvgResources::Close), "Close");
-    SetWindowControlButtonHighlight(CloseButton, godot::Color(0.0f, 0.0f, 0.0f, 0.0f));
-    CloseButton->connect("pressed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnClosePressed));
-    CloseButton->connect("mouse_entered",
-                         callable_mp(this, &CspDiscordRpcGdCppMainControl::OnWindowControlButtonMouseEntered)
-                             .bind(CloseButton, static_cast<int32_t>(EWindowControlButtonStyle::Close)));
-    CloseButton->connect("mouse_exited", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnWindowControlButtonMouseExited).bind(CloseButton));
-    TitleBarContainer->add_child(CloseButton);
-
-    if (IsMacOs())
+    if (!godot::Engine::get_singleton()->is_editor_hint())
     {
-        TitleBarContainer->move_child(CloseButton, 0);
-        TitleBarContainer->move_child(MinimizeButton, 1);
-        TitleBarContainer->move_child(MaximizeButton, 2);
+        auto* Server = godot::DisplayServer::get_singleton();
+        Server->window_set_flag(godot::DisplayServer::WINDOW_FLAG_BORDERLESS, true);
+        Server->window_set_flag(godot::DisplayServer::WINDOW_FLAG_RESIZE_DISABLED, false);
+        Server->window_set_flag(godot::DisplayServer::WINDOW_FLAG_EXTEND_TO_TITLE, false);
+        if (Server->get_name() != "headless")
+            Server->window_set_vsync_mode(godot::DisplayServer::VSYNC_ENABLED);
     }
+    godot::TranslationServer::get_singleton()->set_locale("en");
+    Workspace = Ui::Add<CspWorkspace>(this, "Workspace");
+    Workspace->set_anchors_and_offsets_preset(PRESET_FULL_RECT);
+    auto* Title = Workspace->Title();
+    Title->DragArea->connect("gui_input", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnTitleBarGuiInput));
+    Title->connect("minimize_requested", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnMinimizePressed));
+    Title->connect("maximize_requested", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnMaximizePressed));
+    Title->connect("close_requested", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnClosePressed));
+    Workspace->connect("expanded_changed", callable_mp(Workspace, &CspWorkspace::SetExpanded));
+    Workspace->connect("page_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnNavigationViewSelectedItemChanged));
 
-    godot::PanelContainer* ContentPanel = memnew(godot::PanelContainer);
-    ContentPanel->set_name("ContentPanel");
-    ContentPanel->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentPanel->set_v_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentPanel->set_clip_contents(true);
-    ContentPanel->add_theme_stylebox_override("panel", CreatePanelStyle(godot::Color::hex(0x161a22ff)));
-    RootContainer->add_child(ContentPanel);
+    Home = Ui::Add<CspHome>(Workspace->Pages, "HomeContent", true);
+    Home->SetLanguageId(godot::String::num_int64(static_cast<int32_t>(RichPresenceTextLanguage)));
+    Home->connect("presence_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnDiscordRichPresenceToggled));
+    Home->connect("update_requested", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnUpdatePresencePressed));
+    Home->connect("browse_requested", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnChooseCspWorkPressed));
+    Home->connect("icon_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnChoiceChanged).bind(true));
+    Home->connect("language_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnChoiceChanged).bind(false));
 
-    godot::HBoxContainer* ContentBodyContainer = memnew(godot::HBoxContainer);
-    ContentBodyContainer->set_name("ContentBodyContainer");
-    ContentBodyContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentBodyContainer->set_v_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentBodyContainer->set_clip_contents(true);
-    ContentBodyContainer->add_theme_constant_override("separation", 0);
-    ContentPanel->add_child(ContentBodyContainer);
-
-    NavigationView = memnew(CspDiscordRpcGdCppNavigationView);
-    NavigationView->SetSelectedItemChangedCallable(callable_mp(this, &CspDiscordRpcGdCppMainControl::OnNavigationViewSelectedItemChanged));
-    ContentBodyContainer->add_child(NavigationView);
-
-    godot::VBoxContainer* ContentPageContainer = CreateNamedControl<godot::VBoxContainer>("ContentPageContainer");
-    ContentPageContainer->set_v_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentPageContainer->add_theme_constant_override("separation", 0);
-    ContentBodyContainer->add_child(ContentPageContainer);
-
-    ContentScrollContainer = memnew(godot::ScrollContainer);
-    ContentScrollContainer->set_name("ContentScrollContainer");
-    ContentScrollContainer->set_horizontal_scroll_mode(godot::ScrollContainer::SCROLL_MODE_AUTO);
-    ContentScrollContainer->set_vertical_scroll_mode(godot::ScrollContainer::SCROLL_MODE_AUTO);
-    ContentScrollContainer->set_follow_focus(true);
-    ContentScrollContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentScrollContainer->set_v_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentPageContainer->add_child(ContentScrollContainer);
-
-    godot::MarginContainer* StatusBarMargin = CreateNamedControl<godot::MarginContainer>("StatusBarMargin");
-    StatusBarMargin->add_theme_constant_override("margin_left", 16);
-    StatusBarMargin->add_theme_constant_override("margin_right", 16);
-    StatusBarMargin->add_theme_constant_override("margin_bottom", 10);
-    ContentPageContainer->add_child(StatusBarMargin);
-
-    godot::PanelContainer* StatusBar = CreateNamedControl<godot::PanelContainer>("StatusBar");
-    StatusBar->set_custom_minimum_size(godot::Vector2(0.0F, 28.0F));
-    godot::Ref<godot::StyleBoxFlat> StatusBarStyle = CreatePanelStyle(godot::Color::hex(0x0e1118ff));
-    StatusBarStyle->set_corner_radius_all(3);
-    StatusBarStyle->set_content_margin(godot::SIDE_LEFT, 8.0F);
-    StatusBarStyle->set_content_margin(godot::SIDE_RIGHT, 8.0F);
-    StatusBarStyle->set_content_margin(godot::SIDE_TOP, 4.0F);
-    StatusBarStyle->set_content_margin(godot::SIDE_BOTTOM, 4.0F);
-    StatusBar->add_theme_stylebox_override("panel", StatusBarStyle);
-    StatusBarMargin->add_child(StatusBar);
-
-    godot::HBoxContainer* StatusBarContent = CreateNamedControl<godot::HBoxContainer>("StatusBarContent");
-    StatusBarContent->add_theme_constant_override("separation", 8);
-    StatusBar->add_child(StatusBarContent);
-
-    StatusDot = CreateNamedControl<godot::PanelContainer>("StatusDot");
-    StatusDot->set_custom_minimum_size(godot::Vector2(8.0F, 8.0F));
-    StatusDot->set_h_size_flags(godot::Control::SIZE_SHRINK_BEGIN);
-    StatusDot->set_v_size_flags(godot::Control::SIZE_SHRINK_CENTER);
-    StatusDot->set_mouse_filter(godot::Control::MOUSE_FILTER_IGNORE);
-    StatusBarContent->add_child(StatusDot);
-
-    StatusLabel = CreateNamedControl<godot::Label>("StatusLabel");
-    ApplyLabelVisualStyle(StatusLabel, godot::Color::hex(0x8c96a6ff));
-    StatusLabel->add_theme_font_size_override("font_size", 13);
-    StatusLabel->set_vertical_alignment(godot::VERTICAL_ALIGNMENT_CENTER);
-    StatusLabel->set_clip_text(true);
-    StatusLabel->set_max_lines_visible(1);
-    StatusLabel->set_text_overrun_behavior(godot::TextServer::OVERRUN_TRIM_ELLIPSIS);
-    StatusLabel->set_mouse_filter(godot::Control::MOUSE_FILTER_PASS);
-    StatusBarContent->add_child(StatusLabel);
-    UpdateStatusText("Discord RPC is disabled.");
-
-    godot::MarginContainer* ContentMargin = memnew(godot::MarginContainer);
-    ContentMargin->set_name("ContentMargin");
-    ContentMargin->add_theme_constant_override("margin_left", 16);
-    ContentMargin->add_theme_constant_override("margin_top", 16);
-    ContentMargin->add_theme_constant_override("margin_right", 16);
-    ContentMargin->add_theme_constant_override("margin_bottom", 16);
-    ContentMargin->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentScrollContainer->add_child(ContentMargin);
-
-    godot::VBoxContainer* ContentSectionsContainer = memnew(godot::VBoxContainer);
-    ContentSectionsContainer->set_name("ContentSectionsContainer");
-    ContentSectionsContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentSectionsContainer->set_v_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentSectionsContainer->add_theme_constant_override("separation", 12);
-    ContentMargin->add_child(ContentSectionsContainer);
-
-    HomeContentContainer = memnew(godot::VBoxContainer);
-    HomeContentContainer->set_name("HomeContent");
-    HomeContentContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    HomeContentContainer->set_v_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    HomeContentContainer->add_theme_constant_override("separation", 12);
-    ContentSectionsContainer->add_child(HomeContentContainer);
-
-
-    godot::GridContainer* PropertyGridContainer = memnew(godot::GridContainer);
-    PropertyGridContainer->set_name("HomePropertyGridContainer");
-    PropertyGridContainer->set_columns(2);
-    PropertyGridContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    PropertyGridContainer->add_theme_constant_override("h_separation", 12);
-    PropertyGridContainer->add_theme_constant_override("v_separation", 12);
-    HomeContentContainer->add_child(PropertyGridContainer);
-
-    DiscordRichPresenceCheckButton = CreateNamedControl<godot::CheckButton>("DiscordRichPresence");
-    DiscordRichPresenceCheckButton->set_text("");
-    ApplyCheckButtonVisualStyle(DiscordRichPresenceCheckButton);
-    DiscordRichPresenceCheckButton->connect("toggled", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnDiscordRichPresenceToggled));
-    DiscordRichPresenceCheckButton->connect("toggled", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnPropertySettingsBoolChanged));
-    AddPropertyRow(PropertyGridContainer, "Discord Rich Presence", DiscordRichPresenceCheckButton);
-
-    UpdatePresenceButton = CreateNamedControl<godot::Button>("UpdatePresence");
-    UpdatePresenceButton->set_text("Update");
-    ApplyButtonVisualStyle(UpdatePresenceButton, true);
-    UpdatePresenceButton->connect("pressed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnUpdatePresencePressed));
-    AddPropertyRow(PropertyGridContainer, "Update Presence", UpdatePresenceButton);
-
-    const godot::Ref<godot::Texture2D> CspIconOriginalTexture =
-        CreateTextureFromPng(EmbeddedBinaryResources::CspIconOriginal, sizeof(EmbeddedBinaryResources::CspIconOriginal));
-    const godot::Ref<godot::Texture2D> CspIconVersion5Texture =
-        CreateTextureFromPng(EmbeddedBinaryResources::CspIconVersion5, sizeof(EmbeddedBinaryResources::CspIconVersion5));
-
-    CspIconOptionButton = CreateNamedControl<godot::OptionButton>("CspIcon");
-    ApplyButtonVisualStyle(CspIconOptionButton);
-    CspIconOptionButton->set_texture_filter(godot::CanvasItem::TEXTURE_FILTER_LINEAR_WITH_MIPMAPS);
-    CspIconOptionButton->add_theme_constant_override("icon_max_width", CspIconMaxWidth);
-    CspIconOptionButton->add_icon_item(CspIconOriginalTexture, "Original", static_cast<int32_t>(ECspIcon::Original));
-    CspIconOptionButton->add_icon_item(CspIconVersion5Texture, "Version 5.0", static_cast<int32_t>(ECspIcon::Version5));
-    CspIconOptionButton->get_popup()->set_default_canvas_item_texture_filter(godot::Viewport::DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS);
-    CspIconOptionButton->get_popup()->set_item_icon_max_width(static_cast<int32_t>(ECspIcon::Original), CspIconMaxWidth);
-    CspIconOptionButton->get_popup()->set_item_icon_max_width(static_cast<int32_t>(ECspIcon::Version5), CspIconMaxWidth);
-    CspIconOptionButton->select(static_cast<int32_t>(CspIcon));
-    CspIconOptionButton->connect("item_selected", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCspIconSelected));
-    CspIconOptionButton->connect("item_selected", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnPropertySettingsIndexChanged));
-    AddPropertyRow(PropertyGridContainer, "CSP Icon", CspIconOptionButton);
-
-    RichPresenceTextLanguageOptionButton = CreateNamedControl<godot::OptionButton>("RichPresenceTextLanguage");
-    ApplyButtonVisualStyle(RichPresenceTextLanguageOptionButton);
-    RichPresenceTextLanguageOptionButton->add_item(godot::String::utf8("English"), static_cast<int32_t>(ERichPresenceTextLanguage::English));
-    RichPresenceTextLanguageOptionButton->add_item(godot::String::utf8("日本語"), static_cast<int32_t>(ERichPresenceTextLanguage::Japanese));
-    RichPresenceTextLanguageOptionButton->add_item(godot::String::utf8("繁體中文"), static_cast<int32_t>(ERichPresenceTextLanguage::TraditionalChinese));
-    RichPresenceTextLanguageOptionButton->add_item(godot::String::utf8("简体中文"), static_cast<int32_t>(ERichPresenceTextLanguage::SimplifiedChinese));
-    RichPresenceTextLanguageOptionButton->select(static_cast<int32_t>(RichPresenceTextLanguage));
-    RichPresenceTextLanguageOptionButton->connect("item_selected", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnRichPresenceTextLanguageSelected));
-    RichPresenceTextLanguageOptionButton->connect("item_selected", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnPropertySettingsIndexChanged));
-    AddPropertyRow(PropertyGridContainer, "Rich Presence Text Language", RichPresenceTextLanguageOptionButton);
-
-    ChooseCSPWorkButton = CreateNamedControl<godot::Button>("ChooseCSPWork");
-    ChooseCSPWorkButton->set_text("Browse");
-    ApplyButtonVisualStyle(ChooseCSPWorkButton);
-    ChooseCSPWorkButton->connect("pressed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnChooseCspWorkPressed));
-    AddPropertyRow(PropertyGridContainer, "Choose CSP Work", ChooseCSPWorkButton);
-
-    SettingsContentContainer = memnew(godot::VBoxContainer);
-    SettingsContentContainer->set_name("SettingsContent");
-    SettingsContentContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    SettingsContentContainer->set_v_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    SettingsContentContainer->add_theme_constant_override("separation", 12);
-    ContentSectionsContainer->add_child(SettingsContentContainer);
-
-
-    godot::GridContainer* SettingsGridContainer = memnew(godot::GridContainer);
-    SettingsGridContainer->set_name("SettingsGridContainer");
-    SettingsGridContainer->set_columns(2);
-    SettingsGridContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    SettingsGridContainer->add_theme_constant_override("h_separation", 12);
-    SettingsGridContainer->add_theme_constant_override("v_separation", 12);
-    SettingsContentContainer->add_child(SettingsGridContainer);
-
-    ClipStudioCommonRootPathLineEdit = CreateNamedControl<godot::LineEdit>("ClipStudioCommonRootPath");
+    Settings = Ui::Add<CspSettings>(Workspace->Pages, "SettingsContent", true);
+    Settings->connect("locale_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnLocaleChanged));
+    Settings->connect("path_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnPathChanged));
+    Settings->connect("tray_requested", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCloseActionToggled).bind(static_cast<int32_t>(ECloseAction::MinimizeToSystemTray)));
+    Settings->connect("quit_requested", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCloseActionToggled).bind(static_cast<int32_t>(ECloseAction::Close)));
     RefreshClipStudioCommonRootPathPlaceholder();
-    ApplyLineEditVisualStyle(ClipStudioCommonRootPathLineEdit);
-    ClipStudioCommonRootPathLineEdit->connect("text_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnPropertySettingsTextChanged));
-    AddPropertyRow(SettingsGridContainer, "CLIPStudioCommon Root Path", ClipStudioCommonRootPathLineEdit);
 
-    godot::HBoxContainer* CloseActionContainer = CreateNamedControl<godot::HBoxContainer>("CloseAction");
-    CloseActionContainer->add_theme_constant_override("separation", 8);
-
-    godot::Ref<godot::ButtonGroup> CloseActionButtonGroup;
-    CloseActionButtonGroup.instantiate();
-    CloseActionButtonGroup->set_allow_unpress(false);
-
-    MinimizeToSystemTrayRadioButton = CreateNamedControl<godot::CheckBox>("MinimizeToSystemTray");
-    MinimizeToSystemTrayRadioButton->set_text("Minimize to System Tray");
-    MinimizeToSystemTrayRadioButton->set_button_group(CloseActionButtonGroup);
-    ApplyRadioButtonVisualStyle(MinimizeToSystemTrayRadioButton);
-    CloseActionContainer->add_child(MinimizeToSystemTrayRadioButton);
-
-    CloseApplicationRadioButton = CreateNamedControl<godot::CheckBox>("CloseApplication");
-    CloseApplicationRadioButton->set_text("Close");
-    CloseApplicationRadioButton->set_button_group(CloseActionButtonGroup);
-    ApplyRadioButtonVisualStyle(CloseApplicationRadioButton);
-    CloseActionContainer->add_child(CloseApplicationRadioButton);
-
-    MinimizeToSystemTrayRadioButton->set_pressed(CloseAction == ECloseAction::MinimizeToSystemTray);
-    CloseApplicationRadioButton->set_pressed(CloseAction == ECloseAction::Close);
-
-    MinimizeToSystemTrayRadioButton->connect("toggled", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCloseActionToggled)
-                                                         .bind(static_cast<int32_t>(ECloseAction::MinimizeToSystemTray)));
-    CloseApplicationRadioButton->connect("toggled", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCloseActionToggled)
-                                                    .bind(static_cast<int32_t>(ECloseAction::Close)));
-    AddPropertyRow(SettingsGridContainer, "Window Close Action", CloseActionContainer);
-
-    godot::GridContainer* SmallImageGroupGridContainer = CreateCollapsiblePropertyGroup(HomeContentContainer, "SmallImageGroup", "Small Image", true, {});
-    SmallImageKeyLineEdit = CreateNamedControl<godot::LineEdit>("SmallImageKey");
-    SmallImageKeyLineEdit->set_placeholder("https://example/image.png");
-    ApplyLineEditVisualStyle(SmallImageKeyLineEdit);
-    SmallImageKeyLineEdit->connect("text_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnPropertySettingsTextChanged));
-    AddPropertyRow(SmallImageGroupGridContainer, "Small Image Key", SmallImageKeyLineEdit);
-
-    SmallImageTextLineEdit = CreateNamedControl<godot::LineEdit>("SmallImageText");
-    SmallImageTextLineEdit->set_placeholder("Drawing something");
-    ApplyLineEditVisualStyle(SmallImageTextLineEdit);
-    SmallImageTextLineEdit->connect("text_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnPropertySettingsTextChanged));
-    AddPropertyRow(SmallImageGroupGridContainer, "Small Image Text", SmallImageTextLineEdit);
-
-    static const godot::String BUTTON_WARNING_TOOLTIPS = "Discord may not show activity buttons on your own profile.\nIt might be worth checking from another account to confirm whether they're visible.";
-
-    godot::GridContainer* Button1GroupGridContainer = CreateCollapsiblePropertyGroup(HomeContentContainer,
-                                                                                     "Button1Group",
-                                                                                     "Button 1",
-                                                                                     true,
-                                                                                     BUTTON_WARNING_TOOLTIPS);
-    Button1LabelLineEdit = CreateNamedControl<godot::LineEdit>("Button1Label");
-    Button1LabelLineEdit->set_placeholder("My Instagram");
-    ApplyLineEditVisualStyle(Button1LabelLineEdit);
-    Button1LabelLineEdit->connect("text_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnPropertySettingsTextChanged));
-    AddPropertyRow(Button1GroupGridContainer, "Button1 Label", Button1LabelLineEdit);
-
-    Button1UrlLineEdit = CreateNamedControl<godot::LineEdit>("Button1Url");
-    Button1UrlLineEdit->set_placeholder("www.instagram.com");
-    ApplyLineEditVisualStyle(Button1UrlLineEdit);
-    Button1UrlLineEdit->connect("text_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnPropertySettingsTextChanged));
-    AddPropertyRow(Button1GroupGridContainer, "Button1 URL", Button1UrlLineEdit);
-
-    godot::GridContainer* Button2GroupGridContainer = CreateCollapsiblePropertyGroup(HomeContentContainer,
-                                                                                     "Button2Group",
-                                                                                     "Button 2",
-                                                                                     true,
-                                                                                     BUTTON_WARNING_TOOLTIPS);
-    Button2LabelLineEdit = CreateNamedControl<godot::LineEdit>("Button2Label");
-    Button2LabelLineEdit->set_placeholder("My X");
-    ApplyLineEditVisualStyle(Button2LabelLineEdit);
-    Button2LabelLineEdit->connect("text_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnPropertySettingsTextChanged));
-    AddPropertyRow(Button2GroupGridContainer, "Button2 Label", Button2LabelLineEdit);
-
-    Button2UrlLineEdit = CreateNamedControl<godot::LineEdit>("Button2Url");
-    Button2UrlLineEdit->set_placeholder("https://x.com");
-    ApplyLineEditVisualStyle(Button2UrlLineEdit);
-    Button2UrlLineEdit->connect("text_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnPropertySettingsTextChanged));
-    AddPropertyRow(Button2GroupGridContainer, "Button2 URL", Button2UrlLineEdit);
-
+    SmallImage = CreateGroup("SmallImageGroup");
+    Button1 = CreateGroup("Button1Group");
+    Button2 = CreateGroup("Button2Group");
+    for (auto* Group : { Button1, Button2 })
+    {
+        const bool First = Group == Button1;
+        Group->SetTitle(First ? "Button 1" : "Button 2");
+        Group->SetFirstLabel(First ? "Button1 Label" : "Button2 Label");
+        Group->SetSecondLabel(First ? "Button1 URL" : "Button2 URL");
+        Group->SetFirstHint(First ? "My Instagram" : "My X");
+        Group->SetSecondHint(First ? "www.instagram.com" : "https://x.com");
+        Group->SetWarning("Discord may not show activity buttons on your own profile.\nIt might be worth checking from another account to confirm whether they're visible.");
+    }
     UpdateNavigationContentVisibility();
 
     AddResizeHandle("ResizeTopLeft",
@@ -1342,25 +759,18 @@ void CspDiscordRpcGdCppMainControl::_ready()
                     0.0F,
                     0.0F);
 
-    ModalBackground = memnew(godot::ColorRect);
-    ModalBackground->set_name("ModalBackground");
-    ModalBackground->set_anchors_and_offsets_preset(godot::Control::PRESET_FULL_RECT);
-    ModalBackground->set_color(godot::Color(0.0F, 0.0F, 0.0F, 0.52F));
-    ModalBackground->set_mouse_filter(godot::Control::MOUSE_FILTER_STOP);
-    ModalBackground->set_visible(false);
-    add_child(ModalBackground);
-
     UpdateMaximizeButtonIcon();
     LoadPropertySettings();
 }
 
 void CspDiscordRpcGdCppMainControl::_input(const godot::Ref<godot::InputEvent>& Event)
 {
-    ReleaseFocusedLineEditOnOutsideMouseClick(this, Event);
+    if (!WorkBrowser) Ui::ReleaseEditor(this, Event);
 }
 
 void CspDiscordRpcGdCppMainControl::_exit_tree()
 {
+    if (!Workspace) return;
     SavePropertySettings();
     CspDiscordRpcService::Get().Shutdown();
     PresenceStartTimestamp = 0;
@@ -1381,10 +791,8 @@ void CspDiscordRpcGdCppMainControl::SetRichPresenceTextLanguage(int32_t NewRichP
             break;
     }
 
-    if (RichPresenceTextLanguageOptionButton != nullptr)
-    {
-        RichPresenceTextLanguageOptionButton->select(static_cast<int32_t>(RichPresenceTextLanguage));
-    }
+
+    if (Home) Home->SetLanguageId(godot::String::num_int64(static_cast<int32_t>(RichPresenceTextLanguage)));
 }
 
 int32_t CspDiscordRpcGdCppMainControl::GetRichPresenceTextLanguage() const
@@ -1405,10 +813,8 @@ void CspDiscordRpcGdCppMainControl::SetCspIcon(int32_t NewCspIcon)
             break;
     }
 
-    if (CspIconOptionButton != nullptr)
-    {
-        CspIconOptionButton->select(static_cast<int32_t>(CspIcon));
-    }
+
+    if (Home) Home->SetIconId(godot::String::num_int64(static_cast<int32_t>(CspIcon)));
 }
 
 godot::String CspDiscordRpcGdCppMainControl::GetCspIconLargeImageKey() const
@@ -1441,6 +847,9 @@ void CspDiscordRpcGdCppMainControl::LoadPropertySettings()
 
     bIsApplyingPropertySettings = true;
 
+    if (PropertySettings.get("InterfaceLocale", "").get_type() == godot::Variant::STRING)
+        OnLocaleChanged(PropertySettings.get("InterfaceLocale", "en"));
+
     if (PropertySettings.has("RichPresenceTextLanguage"))
     {
         SetRichPresenceTextLanguage(static_cast<int32_t>(PropertySettings["RichPresenceTextLanguage"]));
@@ -1465,49 +874,46 @@ void CspDiscordRpcGdCppMainControl::LoadPropertySettings()
         }
     }
 
-    if (godot::CheckBox* SelectedRadioButton = CloseAction == ECloseAction::Close ? CloseApplicationRadioButton : MinimizeToSystemTrayRadioButton)
-    {
-        SelectedRadioButton->set_pressed(true);
-    }
+    Settings->SetQuit(CloseAction == ECloseAction::Close);
 
     if (PropertySettings.has("SelectedCSPWorkPath"))
     {
         ApplySelectedCspWorkPath(static_cast<godot::String>(PropertySettings["SelectedCSPWorkPath"]), {});
     }
 
-    if (PropertySettings.has("ClipStudioCommonRootPath") && ClipStudioCommonRootPathLineEdit != nullptr)
+    if (PropertySettings.has("ClipStudioCommonRootPath") && Settings != nullptr)
     {
-        ClipStudioCommonRootPathLineEdit->set_text(static_cast<godot::String>(PropertySettings["ClipStudioCommonRootPath"]));
+        Settings->SetPath(static_cast<godot::String>(PropertySettings["ClipStudioCommonRootPath"]));
     }
 
-    if (PropertySettings.has("SmallImageKey") && SmallImageKeyLineEdit != nullptr)
+    if (PropertySettings.has("SmallImageKey") && SmallImage != nullptr)
     {
-        SmallImageKeyLineEdit->set_text(static_cast<godot::String>(PropertySettings["SmallImageKey"]));
+        SmallImage->SetFirst(static_cast<godot::String>(PropertySettings["SmallImageKey"]));
     }
 
-    if (PropertySettings.has("SmallImageText") && SmallImageTextLineEdit != nullptr)
+    if (PropertySettings.has("SmallImageText") && SmallImage != nullptr)
     {
-        SmallImageTextLineEdit->set_text(static_cast<godot::String>(PropertySettings["SmallImageText"]));
+        SmallImage->SetSecond(static_cast<godot::String>(PropertySettings["SmallImageText"]));
     }
 
-    if (PropertySettings.has("Button1Label") && Button1LabelLineEdit != nullptr)
+    if (PropertySettings.has("Button1Label") && Button1 != nullptr)
     {
-        Button1LabelLineEdit->set_text(static_cast<godot::String>(PropertySettings["Button1Label"]));
+        Button1->SetFirst(static_cast<godot::String>(PropertySettings["Button1Label"]));
     }
 
-    if (PropertySettings.has("Button1Url") && Button1UrlLineEdit != nullptr)
+    if (PropertySettings.has("Button1Url") && Button1 != nullptr)
     {
-        Button1UrlLineEdit->set_text(static_cast<godot::String>(PropertySettings["Button1Url"]));
+        Button1->SetSecond(static_cast<godot::String>(PropertySettings["Button1Url"]));
     }
 
-    if (PropertySettings.has("Button2Label") && Button2LabelLineEdit != nullptr)
+    if (PropertySettings.has("Button2Label") && Button2 != nullptr)
     {
-        Button2LabelLineEdit->set_text(static_cast<godot::String>(PropertySettings["Button2Label"]));
+        Button2->SetFirst(static_cast<godot::String>(PropertySettings["Button2Label"]));
     }
 
-    if (PropertySettings.has("Button2Url") && Button2UrlLineEdit != nullptr)
+    if (PropertySettings.has("Button2Url") && Button2 != nullptr)
     {
-        Button2UrlLineEdit->set_text(static_cast<godot::String>(PropertySettings["Button2Url"]));
+        Button2->SetSecond(static_cast<godot::String>(PropertySettings["Button2Url"]));
     }
 
     const bool bDiscordRichPresenceEnabled =
@@ -1515,9 +921,9 @@ void CspDiscordRpcGdCppMainControl::LoadPropertySettings()
 
     bIsApplyingPropertySettings = false;
 
-    if (DiscordRichPresenceCheckButton != nullptr)
+    if (Home != nullptr)
     {
-        DiscordRichPresenceCheckButton->set_pressed(bDiscordRichPresenceEnabled);
+        if (bDiscordRichPresenceEnabled) OnDiscordRichPresenceToggled(true);
     }
 }
 
@@ -1529,20 +935,21 @@ void CspDiscordRpcGdCppMainControl::SavePropertySettings() const
     }
 
     godot::Dictionary PropertySettings;
+    PropertySettings["InterfaceLocale"] = Settings->GetLocale();
     PropertySettings["CspIcon"] = static_cast<int32_t>(CspIcon);
     PropertySettings["RichPresenceTextLanguage"] = static_cast<int32_t>(RichPresenceTextLanguage);
     PropertySettings["CloseAction"] = static_cast<int32_t>(CloseAction);
     PropertySettings["DiscordRichPresenceEnabled"] =
-        DiscordRichPresenceCheckButton != nullptr ? DiscordRichPresenceCheckButton->is_pressed() : false;
+        Home != nullptr ? Home->GetEnabled() : false;
     PropertySettings["SelectedCSPWorkPath"] = SelectedCSPWorkPath;
     PropertySettings["ClipStudioCommonRootPath"] =
-        ClipStudioCommonRootPathLineEdit != nullptr ? ClipStudioCommonRootPathLineEdit->get_text().strip_edges() : godot::String();
-    PropertySettings["SmallImageKey"] = SmallImageKeyLineEdit != nullptr ? SmallImageKeyLineEdit->get_text() : godot::String();
-    PropertySettings["SmallImageText"] = SmallImageTextLineEdit != nullptr ? SmallImageTextLineEdit->get_text() : godot::String();
-    PropertySettings["Button1Label"] = Button1LabelLineEdit != nullptr ? Button1LabelLineEdit->get_text() : godot::String();
-    PropertySettings["Button1Url"] = Button1UrlLineEdit != nullptr ? Button1UrlLineEdit->get_text() : godot::String();
-    PropertySettings["Button2Label"] = Button2LabelLineEdit != nullptr ? Button2LabelLineEdit->get_text() : godot::String();
-    PropertySettings["Button2Url"] = Button2UrlLineEdit != nullptr ? Button2UrlLineEdit->get_text() : godot::String();
+        Settings != nullptr ? Settings->GetPath().strip_edges() : godot::String();
+    PropertySettings["SmallImageKey"] = SmallImage != nullptr ? SmallImage->GetFirst() : godot::String();
+    PropertySettings["SmallImageText"] = SmallImage != nullptr ? SmallImage->GetSecond() : godot::String();
+    PropertySettings["Button1Label"] = Button1 != nullptr ? Button1->GetFirst() : godot::String();
+    PropertySettings["Button1Url"] = Button1 != nullptr ? Button1->GetSecond() : godot::String();
+    PropertySettings["Button2Label"] = Button2 != nullptr ? Button2->GetFirst() : godot::String();
+    PropertySettings["Button2Url"] = Button2 != nullptr ? Button2->GetSecond() : godot::String();
 
     const godot::String PropertySettingsJson = godot::JSON::stringify(PropertySettings, "  ");
     WritePropertySettingsJson(PropertySettingsJson);
@@ -1574,34 +981,35 @@ void CspDiscordRpcGdCppMainControl::ApplySelectedCspWorkPath(const godot::String
         }
     }
 
-    if (ChooseCSPWorkButton != nullptr)
+    if (Home != nullptr)
     {
-        ChooseCSPWorkButton->set_text(DisplayWorkName.is_empty() ? godot::String("Browse") : DisplayWorkName);
-        ChooseCSPWorkButton->set_tooltip_text(WorkPath);
+        Home->SetWorkLabel(DisplayWorkName.is_empty() ? godot::String("Browse") : DisplayWorkName);
+        Home->SetWorkTooltip(WorkPath);
     }
 
     if (!WorkPath.is_empty())
     {
-        UpdateStatusText(godot::vformat("Selected CSP work: %s", DisplayWorkName), EStatusTone::SUCCESS);
+        StatusWorkName = DisplayWorkName;
+        UpdateStatusText(godot::vformat(tr("Selected CSP work: %s"), DisplayWorkName), EStatusTone::SUCCESS);
     }
 }
 
 void CspDiscordRpcGdCppMainControl::RefreshClipStudioCommonRootPathPlaceholder() const
 {
-    if (ClipStudioCommonRootPathLineEdit == nullptr)
+    if (Settings == nullptr)
     {
         return;
     }
 
     const godot::String DetectedPath = FindDetectedClipStudioCommonRootPath();
-    ClipStudioCommonRootPathLineEdit->set_placeholder(DetectedPath.is_empty() ? godot::String("No CLIPStudioCommon folder detected") : DetectedPath);
-    godot::String TooltipText = "Optional. Set this if you moved the CLIPStudioCommon folder away from the default CELSYS locations.";
+    Settings->SetHint(DetectedPath.is_empty() ? godot::String("No CLIPStudioCommon folder detected") : DetectedPath);
+    godot::String TooltipText = tr("Optional. Set this if you moved the CLIPStudioCommon folder away from the default CELSYS locations.");
     if (!DetectedPath.is_empty())
     {
-        TooltipText += "\nDetected path: " + DetectedPath;
+        TooltipText += "\n" + godot::vformat(tr("Detected path: %s"), DetectedPath);
     }
 
-    ClipStudioCommonRootPathLineEdit->set_tooltip_text(TooltipText);
+    Settings->SetPathTooltip(TooltipText);
 }
 
 void CspDiscordRpcGdCppMainControl::OnCloseActionToggled(bool bToggled, int32_t NewCloseAction)
@@ -1612,30 +1020,65 @@ void CspDiscordRpcGdCppMainControl::OnCloseActionToggled(bool bToggled, int32_t 
     }
 
     CloseAction = static_cast<ECloseAction>(NewCloseAction);
+    Settings->SetQuit(CloseAction == ECloseAction::Close);
     SavePropertySettings();
 }
 
-void CspDiscordRpcGdCppMainControl::OnPropertySettingsChanged()
+
+CspPropertyGroup* CspDiscordRpcGdCppMainControl::CreateGroup(const godot::String& Name)
 {
+    auto* Group = Ui::Add<CspPropertyGroup>(Home->Groups, Name, true);
+    Group->connect("warning_requested", callable_mp(Workspace, &CspWorkspace::ToggleHint).bind(Group->WarningButton()));
+    Group->connect("toggle_requested", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCollapsiblePropertyGroupToggled).bind(Group));
+    Group->connect("first_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnFieldChanged).bind(Group, true));
+    Group->connect("second_changed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnFieldChanged).bind(Group, false));
+    return Group;
+}
+
+void CspDiscordRpcGdCppMainControl::OnCollapsiblePropertyGroupToggled(CspPropertyGroup* Group)
+{
+    Group->SetExpanded(!Group->GetExpanded());
+}
+
+void CspDiscordRpcGdCppMainControl::OnFieldChanged(godot::String Value, CspPropertyGroup* Group, bool First)
+{
+    if (First)
+        Group->SetFirst(Value);
+    else
+        Group->SetSecond(Value);
     SavePropertySettings();
 }
 
-void CspDiscordRpcGdCppMainControl::OnPropertySettingsBoolChanged(bool bValue)
+void CspDiscordRpcGdCppMainControl::OnLocaleChanged(godot::String Locale)
 {
-    static_cast<void>(bValue);
-    OnPropertySettingsChanged();
+    const auto Locales = Settings->GetLocales();
+    for (int I = 0; I < Locales.size(); ++I)
+    {
+        if (godot::String(godot::Dictionary(Locales[I])["id"]) != Locale) continue;
+        const bool WorkStatus = !StatusWorkName.is_empty() &&
+            Workspace->Status()->GetMessage() == godot::vformat(tr("Selected CSP work: %s"), StatusWorkName);
+        Settings->SetLocale(Locale);
+        godot::TranslationServer::get_singleton()->set_locale(Locale);
+        if (WorkStatus) Workspace->Status()->SetMessage(godot::vformat(tr("Selected CSP work: %s"), StatusWorkName));
+        RefreshClipStudioCommonRootPathPlaceholder();
+        SavePropertySettings();
+        break;
+    }
 }
 
-void CspDiscordRpcGdCppMainControl::OnPropertySettingsIndexChanged(int32_t Value)
+void CspDiscordRpcGdCppMainControl::OnPathChanged(godot::String Value)
 {
-    static_cast<void>(Value);
-    OnPropertySettingsChanged();
+    Settings->SetPath(Value);
+    SavePropertySettings();
 }
 
-void CspDiscordRpcGdCppMainControl::OnPropertySettingsTextChanged(const godot::String& Value)
+void CspDiscordRpcGdCppMainControl::OnChoiceChanged(godot::String Id, bool Icon)
 {
-    static_cast<void>(Value);
-    OnPropertySettingsChanged();
+    if (Icon)
+        OnCspIconSelected(Id.to_int());
+    else
+        OnRichPresenceTextLanguageSelected(Id.to_int());
+    SavePropertySettings();
 }
 
 void CspDiscordRpcGdCppMainControl::EnsureCloseStatusIndicator()
@@ -1655,7 +1098,7 @@ void CspDiscordRpcGdCppMainControl::EnsureCloseStatusIndicator()
     CloseStatusIndicator->set_name("CloseStatusIndicator");
     CloseStatusIndicator->set_visible(false);
     CloseStatusIndicator->set_tooltip("CspDiscordRpcGd");
-    CloseStatusIndicator->set_icon(CreateTextureFromSvg(EmbeddedSvgResources::Icon));
+    CloseStatusIndicator->set_icon(Ui::Texture("@project/icons/Icon.svg"));
     CloseStatusIndicator->connect("pressed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCloseStatusIndicatorPressed));
 
     CloseStatusIndicatorMenu = memnew(godot::PopupMenu);
@@ -1674,20 +1117,6 @@ void CspDiscordRpcGdCppMainControl::HideCloseStatusIndicator()
     {
         CloseStatusIndicator->set_visible(false);
     }
-}
-
-void CspDiscordRpcGdCppMainControl::SetWindowControlButtonHighlight(godot::Button* WindowControlButton, const godot::Color& HighlightColor) const
-{
-    if (WindowControlButton == nullptr)
-    {
-        return;
-    }
-
-    godot::Ref<godot::StyleBoxFlat> PanelStyle = CreatePanelStyle(HighlightColor);
-    WindowControlButton->add_theme_stylebox_override("normal", PanelStyle);
-    WindowControlButton->add_theme_stylebox_override("hover", PanelStyle);
-    WindowControlButton->add_theme_stylebox_override("pressed", PanelStyle);
-    WindowControlButton->add_theme_stylebox_override("focus", PanelStyle);
 }
 
 void CspDiscordRpcGdCppMainControl::ExecuteCloseAction(ECloseAction InCloseAction)
@@ -1736,48 +1165,16 @@ void CspDiscordRpcGdCppMainControl::ExecuteCloseAction(ECloseAction InCloseActio
 
 void CspDiscordRpcGdCppMainControl::UpdateStatusText(const godot::String& StatusText, EStatusTone StatusTone) const
 {
-    if (StatusLabel != nullptr)
-    {
-        StatusLabel->set_text(StatusText);
-        StatusLabel->set_tooltip_text(StatusText);
-    }
 
-    if (StatusDot != nullptr)
-    {
-        godot::Color DotColor;
-        switch (StatusTone)
-        {
-            case EStatusTone::SUCCESS:
-                DotColor = godot::Color::hex(0x81c995ff);
-                break;
-            case EStatusTone::ERROR:
-                DotColor = godot::Color::hex(0xe57373ff);
-                break;
-            case EStatusTone::INFO:
-            default:
-                DotColor = godot::Color::hex(0xe9bd68ff);
-                break;
-        }
-
-        godot::Ref<godot::StyleBoxFlat> DotStyle = CreatePanelStyle(DotColor);
-        DotStyle->set_corner_radius_all(4);
-        StatusDot->add_theme_stylebox_override("panel", DotStyle);
-    }
+    if (!Workspace) return;
+    Workspace->Status()->SetTone(StatusTone == EStatusTone::SUCCESS ? "success" : StatusTone == EStatusTone::ERROR ? "error"
+                                                                                                                   : "info");
+    Workspace->Status()->SetMessage(StatusText);
 }
 
 void CspDiscordRpcGdCppMainControl::SyncToViewportSize()
 {
     set_size(get_viewport_rect().size);
-
-    const godot::Vector2i BoundsSize{ GetViewportBoundsSize(this) };
-    if (WorksWindow != nullptr)
-    {
-        WorksWindow->SetBoundsSize(BoundsSize);
-        if (WorksWindow->is_visible())
-        {
-            WorksWindow->ApplyBoundsLayout(false);
-        }
-    }
 
     UpdateMaximizeButtonIcon();
 }
@@ -1834,144 +1231,22 @@ void CspDiscordRpcGdCppMainControl::RestoreWindowStateForTitleBarDrag(const godo
 
 void CspDiscordRpcGdCppMainControl::UpdateMaximizeButtonIcon()
 {
-    if (MaximizeButton == nullptr)
-    {
-        return;
-    }
 
-    MaximizeButton->set_button_icon(CreateTextureFromSvg(bIsWindowMaximized ? EmbeddedSvgResources::Restore : EmbeddedSvgResources::Maximize));
-}
-
-void CspDiscordRpcGdCppMainControl::AddPropertyRow(godot::GridContainer* GridContainer, const godot::String& LabelText, godot::Control* EditorControl)
-{
-    godot::Label* PropertyLabel{ CreatePropertyLabel(LabelText) };
-    PropertyLabel->set_custom_minimum_size(godot::Vector2(0.0F, 0.0F));
-    PropertyLabel->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    GridContainer->add_child(PropertyLabel);
-
-    if (EditorControl != nullptr)
-    {
-        EditorControl->set_custom_minimum_size(godot::Vector2(0.0F, EditorControl->get_custom_minimum_size().y));
-        EditorControl->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    }
-
-    GridContainer->add_child(EditorControl);
-}
-
-godot::GridContainer* CspDiscordRpcGdCppMainControl::CreateCollapsiblePropertyGroup(godot::VBoxContainer* ParentContainer,
-                                                                                    const godot::String& Name,
-                                                                                    const godot::String& Title,
-                                                                                    bool bExpandedByDefault,
-                                                                                    const godot::String& WarningTooltipText)
-{
-    godot::VBoxContainer* GroupContainer = memnew(godot::VBoxContainer);
-    GroupContainer->set_name(Name);
-    GroupContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    GroupContainer->add_theme_constant_override("separation", 8);
-    ParentContainer->add_child(GroupContainer);
-
-    godot::HBoxContainer* HeaderContainer = memnew(godot::HBoxContainer);
-    HeaderContainer->set_name(godot::String(Name) + godot::String("Header"));
-    HeaderContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    HeaderContainer->set_alignment(godot::BoxContainer::ALIGNMENT_BEGIN);
-    HeaderContainer->add_theme_constant_override("separation", 8);
-    GroupContainer->add_child(HeaderContainer);
-
-    godot::Button* ToggleButton = memnew(godot::Button);
-    ToggleButton->set_name(godot::String(Name) + godot::String("ToggleButton"));
-    ToggleButton->set_flat(true);
-    ToggleButton->set_focus_mode(godot::Control::FOCUS_NONE);
-    ToggleButton->set_custom_minimum_size(godot::Vector2(20.0F, 20.0F));
-    ToggleButton->set_button_icon(CreateTextureFromSvg(bExpandedByDefault ? EmbeddedSvgResources::Expand : EmbeddedSvgResources::Collapse));
-    ToggleButton->set_tooltip_text(bExpandedByDefault ? godot::String("Collapse") : godot::String("Expand"));
-    ApplyButtonVisualStyle(ToggleButton);
-    HeaderContainer->add_child(ToggleButton);
-
-    godot::HBoxContainer* TitleContainer = memnew(godot::HBoxContainer);
-    TitleContainer->set_name(godot::String(Name) + godot::String("TitleContainer"));
-    TitleContainer->set_alignment(godot::BoxContainer::ALIGNMENT_BEGIN);
-    TitleContainer->add_theme_constant_override("separation", 6);
-    HeaderContainer->add_child(TitleContainer);
-
-    godot::Label* TitleLabel = CreatePropertyLabel(Title);
-    TitleLabel->set_name(godot::String(Name) + godot::String("TitleLabel"));
-    TitleLabel->set_vertical_alignment(godot::VERTICAL_ALIGNMENT_CENTER);
-    TitleContainer->add_child(TitleLabel);
-
-    if (!WarningTooltipText.is_empty())
-    {
-        TitleContainer->add_child(CreateHeaderWarningIcon(WarningTooltipText));
-    }
-
-    godot::Control* HeaderSpacer = memnew(godot::Control);
-    HeaderSpacer->set_name(godot::String(Name) + godot::String("HeaderSpacer"));
-    HeaderSpacer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    HeaderContainer->add_child(HeaderSpacer);
-
-    godot::MarginContainer* ContentMarginContainer = memnew(godot::MarginContainer);
-    ContentMarginContainer->set_name(godot::String(Name) + godot::String("ContentMargin"));
-    ContentMarginContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentMarginContainer->add_theme_constant_override("margin_left", 28);
-    ContentMarginContainer->set_visible(bExpandedByDefault);
-    GroupContainer->add_child(ContentMarginContainer);
-
-    godot::GridContainer* ContentContainer = memnew(godot::GridContainer);
-    ContentContainer->set_name(godot::String(Name) + godot::String("Content"));
-    ContentContainer->set_columns(2);
-    ContentContainer->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    ContentContainer->add_theme_constant_override("h_separation", 12);
-    ContentContainer->add_theme_constant_override("v_separation", 12);
-    ContentMarginContainer->add_child(ContentContainer);
-
-    ToggleButton->connect("pressed", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCollapsiblePropertyGroupToggled).bind(ToggleButton, ContentMarginContainer));
-    return ContentContainer;
-}
-
-godot::TextureRect* CspDiscordRpcGdCppMainControl::CreateHeaderWarningIcon(const godot::String& TooltipText) const
-{
-    godot::TextureRect* WarningIcon = memnew(godot::TextureRect);
-    WarningIcon->set_name("HeaderWarningIcon");
-    WarningIcon->set_custom_minimum_size(godot::Vector2(16.0F, 16.0F));
-    WarningIcon->set_stretch_mode(godot::TextureRect::STRETCH_KEEP_CENTERED);
-    WarningIcon->set_expand_mode(godot::TextureRect::EXPAND_IGNORE_SIZE);
-    WarningIcon->set_mouse_filter(godot::Control::MOUSE_FILTER_STOP);
-    WarningIcon->set_tooltip_text(TooltipText);
-
-    if (!WarningIcon->get_texture().is_valid())
-    {
-        WarningIcon->set_texture(CreateTextureFromSvg(EmbeddedSvgResources::Warning));
-    }
-
-    return WarningIcon;
+    if (Workspace) Workspace->Title()->SetMaximized(bIsWindowMaximized);
 }
 
 void CspDiscordRpcGdCppMainControl::UpdateNavigationContentVisibility() const
 {
-    if (HomeContentContainer != nullptr)
-    {
-        HomeContentContainer->set_visible(SelectedNavigationItem == CspDiscordRpcGdCppNavigationView::NAVIGATION_VIEW_ITEM_HOME);
-    }
-
-    if (SettingsContentContainer != nullptr)
-    {
-        SettingsContentContainer->set_visible(SelectedNavigationItem == CspDiscordRpcGdCppNavigationView::NAVIGATION_VIEW_ITEM_SETTINGS);
-    }
-
-    if (ContentScrollContainer != nullptr)
-    {
-        ContentScrollContainer->set_v_scroll(0);
-        ContentScrollContainer->set_h_scroll(0);
-    }
+    bool ShowSettings = Workspace->GetPage() == "settings";
+    Home->set_visible(!ShowSettings);
+    Settings->set_visible(ShowSettings);
+    Workspace->ResetScroll();
 }
 
-void CspDiscordRpcGdCppMainControl::OnNavigationViewSelectedItemChanged(const int32_t SelectedItem)
+void CspDiscordRpcGdCppMainControl::OnNavigationViewSelectedItemChanged(godot::String Id)
 {
-    SelectedNavigationItem = SelectedItem;
-    if (SelectedNavigationItem == CspDiscordRpcGdCppNavigationView::NAVIGATION_VIEW_ITEM_SETTINGS)
-    {
-        RefreshClipStudioCommonRootPathPlaceholder();
-    }
-
+    Workspace->SetPage(Id);
+    if (Id == "settings") RefreshClipStudioCommonRootPathPlaceholder();
     UpdateNavigationContentVisibility();
 }
 
@@ -2002,41 +1277,6 @@ void CspDiscordRpcGdCppMainControl::AddResizeHandle(const godot::String& Name,
     ResizeHandle->set_offset(godot::SIDE_BOTTOM, OffsetBottom);
     ResizeHandle->connect("gui_input", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnResizeHandleGuiInput).bind(static_cast<int32_t>(ResizeEdge)));
     add_child(ResizeHandle);
-}
-
-godot::Label* CspDiscordRpcGdCppMainControl::CreateTitleBarLabel(const godot::String& Text, const godot::String& TooltipText) const
-{
-    godot::Label* TitleBarLabel = memnew(godot::Label);
-    TitleBarLabel->set_name("TitleBarLabel");
-    TitleBarLabel->set_text(Text);
-    TitleBarLabel->set_clip_text(true);
-    TitleBarLabel->set_horizontal_alignment(godot::HORIZONTAL_ALIGNMENT_LEFT);
-    TitleBarLabel->set_vertical_alignment(godot::VERTICAL_ALIGNMENT_CENTER);
-    TitleBarLabel->set_h_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    TitleBarLabel->set_v_size_flags(godot::Control::SIZE_EXPAND_FILL);
-    TitleBarLabel->set_mouse_filter(godot::Control::MOUSE_FILTER_STOP);
-    TitleBarLabel->set_tooltip_text(TooltipText);
-    ApplyTitleBarLabelVisualStyle(TitleBarLabel);
-    return TitleBarLabel;
-}
-
-godot::Button* CspDiscordRpcGdCppMainControl::CreateWindowControlButton(const godot::Ref<godot::Texture2D>& Icon, const godot::String& TooltipText) const
-{
-    godot::Button* WindowControlButton = memnew(godot::Button);
-    if (Icon.is_valid())
-    {
-        WindowControlButton->set_button_icon(Icon);
-        WindowControlButton->set_expand_icon(false);
-        WindowControlButton->set_icon_alignment(godot::HORIZONTAL_ALIGNMENT_CENTER);
-        WindowControlButton->set_vertical_icon_alignment(godot::VERTICAL_ALIGNMENT_CENTER);
-    }
-
-    WindowControlButton->set_flat(false);
-    WindowControlButton->set_focus_mode(godot::Control::FOCUS_NONE);
-    WindowControlButton->set_custom_minimum_size(godot::Vector2(36.0F, 28.0F));
-    WindowControlButton->set_v_size_flags(godot::Control::SIZE_SHRINK_CENTER);
-    WindowControlButton->set_tooltip_text(TooltipText);
-    return WindowControlButton;
 }
 
 void CspDiscordRpcGdCppMainControl::OnTitleBarGuiInput(const godot::Ref<godot::InputEvent>& Event)
@@ -2112,25 +1352,6 @@ void CspDiscordRpcGdCppMainControl::OnMaximizePressed()
     UpdateMaximizeButtonIcon();
 }
 
-void CspDiscordRpcGdCppMainControl::SetModalBackgroundVisible(const bool bVisible)
-{
-    if (ModalBackground == nullptr)
-    {
-        return;
-    }
-
-    ModalBackground->set_visible(bVisible);
-
-    if (bVisible && ModalBackground->get_parent() == this)
-    {
-        const int32_t LastChildIndex{ get_child_count() - 1 };
-        if (LastChildIndex >= 0)
-        {
-            move_child(ModalBackground, LastChildIndex);
-        }
-    }
-}
-
 void CspDiscordRpcGdCppMainControl::OnClosePressed()
 {
     ExecuteCloseAction(CloseAction);
@@ -2139,7 +1360,7 @@ void CspDiscordRpcGdCppMainControl::OnClosePressed()
 void CspDiscordRpcGdCppMainControl::OnChooseCspWorkPressed()
 {
     const godot::String ClipStudioCommonRootPath =
-        ClipStudioCommonRootPathLineEdit != nullptr ? ClipStudioCommonRootPathLineEdit->get_text().strip_edges() : godot::String();
+        Settings != nullptr ? Settings->GetPath().strip_edges() : godot::String();
     const std::vector<CspDiscordRpcGdCppWorkData> Works = DiscoverCspWorks(ClipStudioCommonRootPath);
     if (Works.empty())
     {
@@ -2148,29 +1369,12 @@ void CspDiscordRpcGdCppMainControl::OnChooseCspWorkPressed()
         return;
     }
 
-    if (WorksWindow == nullptr)
-    {
-        WorksWindow = memnew(CspDiscordRpcGdCppWorksWindow);
-        WorksWindow->connect("work_chosen", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCspWorkChosen));
-        WorksWindow->connect("tree_exited", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnWorksWindowTreeExited));
-
-        if (godot::Window* OwnerWindow = get_window())
-        {
-            OwnerWindow->add_child(WorksWindow);
-        }
-        else
-        {
-            add_child(WorksWindow);
-        }
-    }
-
-    WorksWindow->SetWorks(Works);
-    WorksWindow->set_exclusive(false);
-    WorksWindow->SetBoundsSize(GetViewportBoundsSize(this));
-    WorksWindow->ApplyBoundsLayout(true);
-    SetModalBackgroundVisible(true);
-    WorksWindow->popup();
-    WorksWindow->ApplyBoundsLayout(true);
+    if (WorkBrowser) return;
+    Workspace->set_focus_behavior_recursive(FOCUS_BEHAVIOR_DISABLED);
+    WorkBrowser = Ui::Add<CspDiscordRpcGdCppWorkBrowser>(this, "WorkBrowser");
+    WorkBrowser->connect("work_chosen", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnCspWorkChosen));
+    WorkBrowser->connect("tree_exited", callable_mp(this, &CspDiscordRpcGdCppMainControl::OnWorkBrowserTreeExited));
+    WorkBrowser->SetWorks(Works);
 }
 
 void CspDiscordRpcGdCppMainControl::OnCspWorkChosen(const godot::String& WorkName, const godot::String& WorkPath)
@@ -2179,10 +1383,14 @@ void CspDiscordRpcGdCppMainControl::OnCspWorkChosen(const godot::String& WorkNam
     SavePropertySettings();
 }
 
-void CspDiscordRpcGdCppMainControl::OnWorksWindowTreeExited()
+void CspDiscordRpcGdCppMainControl::OnWorkBrowserTreeExited()
 {
-    WorksWindow = nullptr;
-    SetModalBackgroundVisible(false);
+    WorkBrowser = nullptr;
+    if (is_inside_tree() && !is_queued_for_deletion())
+    {
+        Workspace->set_focus_behavior_recursive(FOCUS_BEHAVIOR_INHERITED);
+        if (Home->is_visible_in_tree()) Home->FocusBrowse();
+    }
 }
 
 void CspDiscordRpcGdCppMainControl::OnCloseStatusIndicatorPressed(int32_t MouseButton, const godot::Vector2i& MousePosition)
@@ -2218,49 +1426,19 @@ void CspDiscordRpcGdCppMainControl::OnCloseStatusIndicatorMenuIdPressed(int32_t 
     }
 }
 
-void CspDiscordRpcGdCppMainControl::OnWindowControlButtonMouseEntered(godot::Button* WindowControlButton, int32_t WindowControlButtonStyle)
-{
-    switch (static_cast<EWindowControlButtonStyle>(WindowControlButtonStyle))
-    {
-        case EWindowControlButtonStyle::Close:
-            SetWindowControlButtonHighlight(WindowControlButton, godot::Color(0.82F, 0.23F, 0.23F, 1.0F));
-            break;
-        case EWindowControlButtonStyle::Default:
-        default:
-            SetWindowControlButtonHighlight(WindowControlButton, godot::Color(0.24F, 0.26F, 0.32F, 1.0F));
-            break;
-    }
-}
-
-void CspDiscordRpcGdCppMainControl::OnWindowControlButtonMouseExited(godot::Button* WindowControlButton)
-{
-    SetWindowControlButtonHighlight(WindowControlButton, godot::Color(0.0F, 0.0F, 0.0F, 0.0F));
-}
-
-void CspDiscordRpcGdCppMainControl::OnCollapsiblePropertyGroupToggled(godot::Button* ToggleButton, godot::Control* ContentContainer)
-{
-    if (ToggleButton == nullptr || ContentContainer == nullptr)
-    {
-        return;
-    }
-
-    const bool bShouldExpand = !ContentContainer->is_visible();
-    ContentContainer->set_visible(bShouldExpand);
-    ToggleButton->set_button_icon(CreateTextureFromSvg(bShouldExpand ? EmbeddedSvgResources::Expand : EmbeddedSvgResources::Collapse));
-    ToggleButton->set_tooltip_text(bShouldExpand ? godot::String("Collapse") : godot::String("Expand"));
-}
-
 void CspDiscordRpcGdCppMainControl::OnDiscordRichPresenceToggled(bool bToggled)
 {
+    Home->SetEnabled(bToggled);
     if (bToggled)
     {
         static const godot::String DiscordApplicationId = "1351785436850163733";
 
         if (!CspDiscordRpcService::Get().Initialize(DiscordApplicationId))
         {
-            if (DiscordRichPresenceCheckButton != nullptr)
+            if (Home != nullptr)
             {
-                DiscordRichPresenceCheckButton->set_pressed_no_signal(false);
+                Home->SetEnabled(false);
+                SavePropertySettings();
             }
 
             UpdateStatusText("Failed to initialize Discord RPC.", EStatusTone::ERROR);
@@ -2278,6 +1456,7 @@ void CspDiscordRpcGdCppMainControl::OnDiscordRichPresenceToggled(bool bToggled)
         PresenceStartTimestamp = 0;
         UpdateStatusText("Discord RPC is disabled.");
     }
+    SavePropertySettings();
 }
 
 void CspDiscordRpcGdCppMainControl::OnCspIconSelected(int32_t SelectedIndex)
@@ -2319,12 +1498,12 @@ void CspDiscordRpcGdCppMainControl::OnUpdatePresencePressed()
     PresenceData.LargeImageText = SelectedCspWorkData.CspVersion.is_empty()
                                       ? godot::String()
                                       : godot::vformat(GetRichPresenceFormatText(RichPresenceTextLanguage, ERichPresenceTextType::LargeImageText), SelectedCspWorkData.CspVersion);
-    PresenceData.SmallImageKey = SmallImageKeyLineEdit != nullptr ? SmallImageKeyLineEdit->get_text() : godot::String();
-    PresenceData.SmallImageText = SmallImageTextLineEdit != nullptr ? SmallImageTextLineEdit->get_text() : godot::String();
-    PresenceData.Button1Label = Button1LabelLineEdit != nullptr ? Button1LabelLineEdit->get_text() : godot::String();
-    PresenceData.Button1Url = Button1UrlLineEdit != nullptr ? Button1UrlLineEdit->get_text() : godot::String();
-    PresenceData.Button2Label = Button2LabelLineEdit != nullptr ? Button2LabelLineEdit->get_text() : godot::String();
-    PresenceData.Button2Url = Button2UrlLineEdit != nullptr ? Button2UrlLineEdit->get_text() : godot::String();
+    PresenceData.SmallImageKey = SmallImage != nullptr ? SmallImage->GetFirst() : godot::String();
+    PresenceData.SmallImageText = SmallImage != nullptr ? SmallImage->GetSecond() : godot::String();
+    PresenceData.Button1Label = Button1 != nullptr ? Button1->GetFirst() : godot::String();
+    PresenceData.Button1Url = Button1 != nullptr ? Button1->GetSecond() : godot::String();
+    PresenceData.Button2Label = Button2 != nullptr ? Button2->GetFirst() : godot::String();
+    PresenceData.Button2Url = Button2 != nullptr ? Button2->GetSecond() : godot::String();
     PresenceData.StartTimestamp = PresenceStartTimestamp;
 
     CspDiscordRpcService::Get().UpdatePresence(PresenceData);

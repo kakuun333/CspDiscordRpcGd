@@ -1,8 +1,6 @@
 #pragma once
 
-#include "CspDiscordRpcGdCppNavigationView.h"
 #include "CspDiscordRpcGdCppWorkData.h"
-#include "godot_cpp/classes/button.hpp"
 #include "godot_cpp/classes/control.hpp"
 #include "godot_cpp/classes/display_server.hpp"
 #include "godot_cpp/classes/input_event.hpp"
@@ -13,27 +11,19 @@
 namespace godot
 {
 
-class ColorRect;
-class CheckBox;
-class CheckButton;
-class GridContainer;
-class Label;
-class LineEdit;
-class OptionButton;
-class PanelContainer;
 class PopupMenu;
-class ScrollContainer;
 class StatusIndicator;
-class Texture2D;
-class TextureRect;
-class VBoxContainer;
 
 } // namespace godot
 
 namespace CspDiscordRpcGdCpp
 {
 
-class CspDiscordRpcGdCppWorksWindow;
+class CspDiscordRpcGdCppWorkBrowser;
+class CspHome;
+class CspSettings;
+class CspWorkspace;
+class CspPropertyGroup;
 
 class CspDiscordRpcGdCppMainControl final : public godot::Control
 {
@@ -86,27 +76,22 @@ private:
     void RefreshClipStudioCommonRootPathPlaceholder() const;
     void OnCloseActionToggled(bool bToggled, int32_t NewCloseAction);
     void ApplySelectedCspWorkPath(const godot::String& WorkPath, const godot::String& FallbackWorkName);
-    void OnPropertySettingsChanged();
-    void OnPropertySettingsBoolChanged(bool bValue);
-    void OnPropertySettingsIndexChanged(int32_t Value);
-    void OnPropertySettingsTextChanged(const godot::String& Value);
+    CspPropertyGroup* CreateGroup(const godot::String& Name);
+    void OnChoiceChanged(godot::String Id, bool Icon);
+    void OnFieldChanged(godot::String Value, CspPropertyGroup* Group, bool First);
+    void OnPathChanged(godot::String Value);
+    void OnCollapsiblePropertyGroupToggled(CspPropertyGroup* Group);
     void EnsureCloseStatusIndicator();
     void HideCloseStatusIndicator();
     void ExecuteCloseAction(ECloseAction CloseAction);
-    void SetWindowControlButtonHighlight(godot::Button* WindowControlButton, const godot::Color& HighlightColor) const;
-    void SetModalBackgroundVisible(bool bVisible);
+    void OnLocaleChanged(godot::String Locale);
+    godot::String StatusWorkName;
     void UpdateStatusText(const godot::String& StatusText, EStatusTone StatusTone = EStatusTone::INFO) const;
     void SyncToViewportSize();
     void CaptureRestoreWindowState();
     void RestoreWindowState(bool bRestorePosition) const;
     void RestoreWindowStateForTitleBarDrag(const godot::Vector2& LocalMousePosition) const;
     void UpdateMaximizeButtonIcon();
-    void AddPropertyRow(godot::GridContainer* GridContainer, const godot::String& LabelText, godot::Control* EditorControl);
-    godot::GridContainer* CreateCollapsiblePropertyGroup(godot::VBoxContainer* ParentContainer,
-                                                         const godot::String& Name,
-                                                         const godot::String& Title,
-                                                         bool bExpandedByDefault,
-                                                         const godot::String& WarningTooltipText);
     void AddResizeHandle(const godot::String& Name,
                          godot::DisplayServer::WindowResizeEdge ResizeEdge,
                          godot::Control::CursorShape CursorShape,
@@ -118,11 +103,8 @@ private:
                          float OffsetTop,
                          float OffsetRight,
                          float OffsetBottom);
-    godot::Label* CreateTitleBarLabel(const godot::String& Text, const godot::String& TooltipText) const;
-    godot::Button* CreateWindowControlButton(const godot::Ref<godot::Texture2D>& Icon, const godot::String& TooltipText) const;
-    godot::TextureRect* CreateHeaderWarningIcon(const godot::String& TooltipText) const;
     void UpdateNavigationContentVisibility() const;
-    void OnNavigationViewSelectedItemChanged(int32_t SelectedItem);
+    void OnNavigationViewSelectedItemChanged(godot::String Id);
 
     void OnTitleBarGuiInput(const godot::Ref<godot::InputEvent>& Event);
     void OnResizeHandleGuiInput(const godot::Ref<godot::InputEvent>& Event, int32_t ResizeEdge);
@@ -133,42 +115,21 @@ private:
     void OnCspWorkChosen(const godot::String& WorkName, const godot::String& WorkPath);
     void OnCloseStatusIndicatorPressed(int32_t MouseButton, const godot::Vector2i& MousePosition);
     void OnCloseStatusIndicatorMenuIdPressed(int32_t Id);
-    void OnWindowControlButtonMouseEntered(godot::Button* WindowControlButton, int32_t WindowControlButtonStyle);
-    void OnWindowControlButtonMouseExited(godot::Button* WindowControlButton);
-    void OnWorksWindowTreeExited();
-    void OnCollapsiblePropertyGroupToggled(godot::Button* ToggleButton, godot::Control* ContentContainer);
+    void OnWorkBrowserTreeExited();
     void OnDiscordRichPresenceToggled(bool bToggled);
     void OnCspIconSelected(int32_t SelectedIndex);
     void OnRichPresenceTextLanguageSelected(int32_t SelectedIndex);
     void OnUpdatePresencePressed();
 
-    godot::Button* MinimizeButton{ nullptr };
-    godot::Button* MaximizeButton{ nullptr };
-    godot::Button* CloseButton{ nullptr };
-    godot::ColorRect* ModalBackground{ nullptr };
-    godot::ScrollContainer* ContentScrollContainer{ nullptr };
-    godot::VBoxContainer* HomeContentContainer{ nullptr };
-    godot::VBoxContainer* SettingsContentContainer{ nullptr };
-    CspDiscordRpcGdCppNavigationView* NavigationView{ nullptr };
-    godot::CheckButton* DiscordRichPresenceCheckButton{ nullptr };
-    godot::Button* ChooseCSPWorkButton{ nullptr };
-    godot::OptionButton* CspIconOptionButton{ nullptr };
-    godot::OptionButton* RichPresenceTextLanguageOptionButton{ nullptr };
-    godot::Button* UpdatePresenceButton{ nullptr };
-    godot::LineEdit* ClipStudioCommonRootPathLineEdit{ nullptr };
-    godot::CheckBox* MinimizeToSystemTrayRadioButton{ nullptr };
-    godot::CheckBox* CloseApplicationRadioButton{ nullptr };
-    godot::LineEdit* SmallImageKeyLineEdit{ nullptr };
-    godot::LineEdit* SmallImageTextLineEdit{ nullptr };
-    godot::LineEdit* Button1LabelLineEdit{ nullptr };
-    godot::LineEdit* Button1UrlLineEdit{ nullptr };
-    godot::LineEdit* Button2LabelLineEdit{ nullptr };
-    godot::LineEdit* Button2UrlLineEdit{ nullptr };
-    godot::PanelContainer* StatusDot{ nullptr };
-    godot::Label* StatusLabel{ nullptr };
+    CspWorkspace* Workspace{ nullptr };
+    CspHome* Home{ nullptr };
+    CspSettings* Settings{ nullptr };
+    CspPropertyGroup* SmallImage{ nullptr };
+    CspPropertyGroup* Button1{ nullptr };
+    CspPropertyGroup* Button2{ nullptr };
     godot::PopupMenu* CloseStatusIndicatorMenu{ nullptr };
     godot::StatusIndicator* CloseStatusIndicator{ nullptr };
-    CspDiscordRpcGdCppWorksWindow* WorksWindow{ nullptr };
+    CspDiscordRpcGdCppWorkBrowser* WorkBrowser{ nullptr };
     godot::Vector2i RestoreWindowPosition;
     godot::Vector2i RestoreWindowSize;
     CspDiscordRpcGdCppWorkData SelectedCspWorkData;
@@ -177,7 +138,6 @@ private:
     ECloseAction CloseAction{ ECloseAction::MinimizeToSystemTray };
     ECspIcon CspIcon{ ECspIcon::Version5 };
     ERichPresenceTextLanguage RichPresenceTextLanguage{ ERichPresenceTextLanguage::English };
-    int32_t SelectedNavigationItem{ CspDiscordRpcGdCppNavigationView::NAVIGATION_VIEW_ITEM_HOME };
     bool bIsApplyingPropertySettings{ false };
     bool bHasRestoreWindowState{ false };
     bool bIsWindowMaximized{ false };
