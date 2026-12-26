@@ -115,6 +115,12 @@ def prepare_template(target, jobs, destination):
             executable = bundle.extract(member, tmp)
             subprocess.run(["lipo", executable, "-verify_arch", "x86_64", "arm64"], check=True)
     destination.parent.mkdir(exist_ok=True)
+    if target == "windows":
+        # Godot silently skips the console launcher if it is missing beside the template.
+        wrapper = binary.with_suffix(".console.exe")
+        if not wrapper.is_file() or not wrapper.stat().st_size:
+            sys.exit(f"Missing console wrapper: {wrapper}")
+        shutil.copy2(wrapper, destination.with_suffix(".console.exe"))
     shutil.copy2(binary, destination)
     print(f"Compact template: {destination} ({destination.stat().st_size / 2**20:.2f} MiB)", flush=True)
 
