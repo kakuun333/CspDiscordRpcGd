@@ -16,8 +16,8 @@
       "sourceType": "github"
     },
     "godot-cpp-guide": {
-      "commit": "68b5aa66f1e4baedfb7fe9218f36d94f0fef9f8a",
-      "computedHash": "4e2bd1acdd5752541ecfc882e0578a685e3b96d10be80785ac82a9fd8e48407d",
+      "commit": "e68b31f137ce51d411e07a278cd3c3d994b72d2a",
+      "computedHash": "540ed85be8f228d5028458e012f2fed57b63d814f1e34d445d5c21aa65aa5347",
       "skillPath": "skills/godot-cpp-guide/SKILL.md",
       "source": "kakuun333/AiAgentSkills",
       "sourceType": "github"
