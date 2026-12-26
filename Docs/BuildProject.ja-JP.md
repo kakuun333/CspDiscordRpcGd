@@ -19,6 +19,8 @@ git submodule update --init --recursive
 npx skills install
 ```
 
+標準版と軽量版のどちらにも `compactExportPreset` に対応する `godot-cpp-guide` が必要です。`build.py --help` に `--compact` が表示されない場合は、新版のスキルフォルダーを `.agents/skills/` に展開してください。
+
 以下はプロジェクト内にインストールした場合の例です。別の場所にインストールした場合はスクリプトのパスを置き換えてください。macOS と Linux では必要に応じて `python3` を使ってください。
 
 ## 設定の検証と Debug ビルド
@@ -56,10 +58,16 @@ python .agents/skills/godot-cpp-guide/scripts/build.py
 
 ## デスクトップ向け軽量版
 
-対象 OS 上で Godot 4.6.2 エディターを用意し、リポジトリのルートから実行します。初回は公式の `4.6.2-stable` ソースと [AccessKit 0.21.2 SDK](https://github.com/godotengine/godot-accesskit-c-static/releases/tag/0.21.2) を取得します。SDK のチェックサムを確認し、アクセシビリティドライバーを静的にリンクします。指定したコミットと変更の有無を確認してから SCons でリリース用テンプレートをビルドし、既存の godot-cpp-guide でエクスポートします。エンジンのソースとインストール済みの標準テンプレートは変更しません。
+`Compact` と `Compact template only` は、既定で選択したエディターの `--version` を実行し、対応する Godot 公式の安定版タグを探します。`--godot-path` でエディターを指定できます。メニューではバージョンの手入力や公式リリースのオンライン検索も可能です。`--list-godot-versions` は 4.x の安定版タグを一覧表示します。
+
+アプリのエクスポートには同じバージョンのエディターが必要です。本プロジェクトの GDExtension は Godot 4.6 以上に対応しています。`--template-only --godot-version 4.5.1` ならエディターなしで旧版のテンプレートのみをビルドできます。タグがあってもプロジェクトやツールチェーンとの互換性は保証されません。公式ソースから利用可能な SCons オプションを確認し、必要に応じて AccessKit SDK のチェックサムを検証します。ソースとビルドキャッシュはバージョン別ですが、使用中のテンプレートと出力先は共通です。
+
+対話モードで Release のエクスポートを選ぶと、`Standard`（既定）、`Compact`、`Compact template only` を選択できます。`--compact` の既定動作は Release のエクスポートで、`--operation clean-export` も指定できます。
 
 ```sh
-python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
+python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --compact --jobs 8
+python .agents/skills/godot-cpp-guide/scripts/build.py --list-godot-versions
+python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --template-only --godot-version 4.7.2
 ```
 
 - Windows x86_64 には MSVC と Windows SDK が必要です。EXE と Release DLL を一緒に配布します。
@@ -68,6 +76,8 @@ python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
 
 `--template-only` では `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/` にテンプレートのみを生成します。アプリの出力先は `Export/<プラットフォーム>/<アーキテクチャ>/Release-Compact/` です。`--dry-run --platform macos` でダウンロードやビルドを行わずにコマンドを確認できます。対象は `windows`、`macos`、`linux` です。
 
+ドライランではエディターを実行せず、ネットワークにも接続しません。バージョン別のビルド引数を確認するには `--godot-version 4.7.2` を追加します。
+
 アプリをエクスポートすると、Godot のコンソールランチャーも生成されます。Windows の `CspDiscordRpcGd.console.exe` と Linux の `CspDiscordRpcGd.sh` は実行ファイルと同じ場所にあります。macOS の `CspDiscordRpcGd.command` は DMG 内にあり、コピーする場合は `.app` と同じフォルダーに置いてください。ランチャーを実行すると、ターミナルでアプリの出力を確認できます。
 
-軽量版は OpenGL、`optimize=size_extra`、`lto=full` を使用し、高度な文字組み、SVG、画像デコード、GDExtension を維持します。3D、物理、ナビゲーション、GDScript、Vulkan、D3D12、Metal は含みません。メモリが不足する場合は `--jobs` を減らしてください。他の機能が必要な場合は標準版を使用してください。
+軽量版は OpenGL、`optimize=size_extra`（旧版では `size`）、`lto=full` を使用し、高度な文字組み、SVG、画像デコード、GDExtension を維持します。対応するバージョンでは 2D 物理とナビゲーションを無効にします。3D、GDScript、Vulkan、D3D12、Metal は含みません。メモリが不足する場合は `--jobs` を減らしてください。他の機能が必要な場合は標準版を使用してください。

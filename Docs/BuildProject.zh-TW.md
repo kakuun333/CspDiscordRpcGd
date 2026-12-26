@@ -19,6 +19,8 @@ git submodule update --init --recursive
 npx skills install
 ```
 
+標準版和精簡版都需要支援 `compactExportPreset` 的 `godot-cpp-guide`。若 `build.py --help` 未列出 `--compact`，請將壓縮檔中的 `godot-cpp-guide` 資料夾解壓至 `.agents/skills/`。
+
 以下範例使用專案內的安裝路徑。若安裝位置不同，請替換腳本路徑。macOS 和 Linux 可依環境將 `python` 改為 `python3`。
 
 ## 驗證設定並建置 Debug 版
@@ -56,10 +58,16 @@ python .agents/skills/godot-cpp-guide/scripts/build.py
 
 ## 跨平台精簡版
 
-在目標作業系統上從儲存庫根目錄執行。首次執行會下載 Godot 官方 `4.6.2-stable` 原始碼及 [AccessKit 0.21.2 SDK](https://github.com/godotengine/godot-accesskit-c-static/releases/tag/0.21.2)。腳本檢查固定的 Git 提交、工作樹與 SDK 校驗碼，再用 SCons 編譯 Release 模板並靜態連結無障礙驅動程式。請使用 Godot 4.6.2 編輯器。腳本沿用專案的 `godot-cpp-guide` 編譯 GDExtension 並匯出，不會修改引擎原始碼或替換已安裝的標準模板。
+首次使用 `Compact` 或 `Compact template only` 時，預設會執行所選編輯器的 `--version`，依結果尋找同版 Godot 官方穩定標籤。每次建置都會重新偵測。可用 `--godot-path` 指定編輯器，或在選單手動輸入版本、線上瀏覽官方清單。`--list-godot-versions` 會列出 4.x 穩定版。
+
+完整匯出需要相同版本的編輯器，本專案的 GDExtension 最低相容版本為 4.6。使用 `--template-only --godot-version 4.5.1` 可略過編輯器，單獨建置舊版模板。標籤存在不代表專案或工具鏈支援該版本。建置時會依據官方原始碼選擇可用的 SCons 選項，並在需要時核對 AccessKit SDK 校驗碼。各版本使用獨立的原始碼與編譯快取，使用中的模板與匯出檔案則共用同一路徑。
+
+互動模式下選擇匯出和 Release 後，可選 `Standard`（預設）、`Compact` 或 `Compact template only`。命令列的 `--compact` 預設會執行 Release 匯出，也可搭配 `--operation clean-export`。
 
 ```sh
-python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
+python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --compact --jobs 8
+python .agents/skills/godot-cpp-guide/scripts/build.py --list-godot-versions
+python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --template-only --godot-version 4.7.2
 ```
 
 - Windows x86_64 使用 MSVC 和 Windows SDK。發佈時保留 EXE 和同目錄的 Release DLL。
@@ -68,6 +76,8 @@ python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
 
 `--template-only` 只編譯模板。模板位於 `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/`。完整匯出位於 `Export/<平台>/<架構>/Release-Compact/`。可加上 `--dry-run --platform macos` 檢視其他平台的指令，不會下載或編譯。可選平台為 `windows`、`macos`、`linux`。
 
+預演不會執行編輯器或查詢網路，請加上 `--godot-version 4.7.2` 查看指定版本的編譯參數。
+
 完整匯出會一併產生 Godot 主控台啟動器。Windows 的 `CspDiscordRpcGd.console.exe` 和 Linux 的 `CspDiscordRpcGd.sh` 位於主程式旁。macOS 的 `CspDiscordRpcGd.command` 位於 DMG 內，複製時請與 `.app` 放在同一目錄。執行啟動器即可在終端機查看程式輸出。
 
-精簡版使用 OpenGL、`optimize=size_extra` 和 `lto=full`，保留進階文字排版、SVG、圖片解碼與 GDExtension。未包含 3D、物理、導航、GDScript、Vulkan、D3D12 或 Metal。記憶體不足時可降低 `--jobs`。需要其他引擎功能時可使用上方標準匯出流程。
+精簡版使用 OpenGL、`optimize=size_extra`（較舊版本使用 `size`） 和 `lto=full`，保留進階文字排版、SVG、圖片解碼與 GDExtension。支援停用 2D 物理和導航的版本會關閉這些功能。未包含 3D、GDScript、Vulkan、D3D12 或 Metal。記憶體不足時可降低 `--jobs`。需要其他引擎功能時可使用上方標準匯出流程。

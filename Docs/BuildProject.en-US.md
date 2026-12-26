@@ -19,6 +19,8 @@ git submodule update --init --recursive
 npx skills install
 ```
 
+Both standard and compact builds require a version of `godot-cpp-guide` that supports `compactExportPreset`. If `build.py --help` does not list `--compact`, extract the updated skill folder into `.agents/skills/`.
+
 The examples use the project-local installation. If you installed the skill elsewhere, substitute its actual path. On macOS and Linux, use `python3` if needed.
 
 ## Validate the configuration and build Debug
@@ -56,10 +58,16 @@ python .agents/skills/godot-cpp-guide/scripts/build.py
 
 ## Compact desktop releases
 
-Run from the repository root on the target OS with the Godot 4.6.2 editor. The first run downloads the official `4.6.2-stable` sources and the [AccessKit 0.21.2 SDK](https://github.com/godotengine/godot-accesskit-c-static/releases/tag/0.21.2). The build verifies the SDK checksum and links the accessibility driver statically. The script verifies the pinned commit and clean checkout, compiles the release template with SCons and calls the existing godot-cpp-guide exporter. Engine sources and installed stock templates stay unchanged.
+`Compact` and `Compact template only` default to running the selected editor with `--version` and resolving its exact stable Godot tag. Set `--godot-path` to choose the editor, enter a version manually, or browse official releases in the menu. `--list-godot-versions` lists stable 4.x tags online.
+
+Full exports require the matching editor and this project’s GDExtension requires Godot 4.6 or newer. `--template-only --godot-version 4.5.1` builds an older template without invoking an editor. A listed tag does not guarantee project or toolchain compatibility. The runner checks the selected source for supported SCons options and verifies the AccessKit SDK checksum when required. Source and object caches are version-specific. The active template and export paths are shared.
+
+For an interactive Release export, choose `Standard` (default), `Compact` or `Compact template only`. The `--compact` flag defaults to a Release export and also supports `--operation clean-export`.
 
 ```sh
-python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
+python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --compact --jobs 8
+python .agents/skills/godot-cpp-guide/scripts/build.py --list-godot-versions
+python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --template-only --godot-version 4.7.2
 ```
 
 - Windows x86_64 requires MSVC and the Windows SDK. Ship the EXE and release DLL together.
@@ -68,6 +76,8 @@ python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
 
 Use `--template-only` for templates in `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/`. Full exports go to `Export/<platform>/<architecture>/Release-Compact/`. Use `--dry-run --platform macos` to inspect another target without downloading or building. Targets are `windows`, `macos` and `linux`.
 
+Dry runs do not probe the editor or use the network. Add `--godot-version 4.7.2` to preview version-specific compiler options.
+
 A full export includes a Godot console launcher. Windows places `CspDiscordRpcGd.console.exe` and Linux places `CspDiscordRpcGd.sh` beside the executable. On macOS, the DMG contains `CspDiscordRpcGd.command`. Keep it next to the `.app` when copying it. Run the launcher to see application output in a terminal.
 
-The compact build uses OpenGL, `optimize=size_extra` and `lto=full`. It retains advanced text shaping, SVG, image decoding and GDExtension. It omits 3D, physics, navigation, GDScript, Vulkan, D3D12 and Metal. Lower `--jobs` if memory is limited. Use the standard export above for additional engine features.
+The compact build uses OpenGL, `optimize=size_extra` (`size` on older releases) and `lto=full`. It retains advanced text shaping, SVG, image decoding and GDExtension. It disables 2D physics and navigation when supported and omits 3D, GDScript, Vulkan, D3D12 and Metal. Lower `--jobs` if memory is limited. Use the standard export above for additional engine features.
