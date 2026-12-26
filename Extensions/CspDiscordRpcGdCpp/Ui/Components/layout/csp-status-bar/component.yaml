@@ -1,0 +1,137 @@
+schema_version: 1.3.0
+stylesheets:
+- '@/styles/stylesheet.yaml'
+- '@project/styles/stylesheet.yaml'
+theme: '@project/themes/cyan-dark.yaml'
+component:
+  name: CspStatusBar
+  description: Persistent presence status
+  version: 1.0.0
+  category: layout
+tokens:
+  info:
+    type: color
+    value: $app_warning
+    description: info
+  success:
+    type: color
+    value: $color_tertiary
+    description: success
+  error:
+    type: color
+    value: $color_error
+    description: error
+properties:
+  message:
+    type: string
+    required: false
+    default: Discord RPC is disabled.
+    description: Current message.
+  tone:
+    type: enum
+    required: false
+    default: info
+    description: Semantic feedback color.
+    enum_values:
+    - info
+    - success
+    - error
+slots: {}
+state: {}
+events: {}
+structure:
+  id: bar
+  kind: container
+  classes:
+  - app_status
+  layout:
+    mode: row
+  children:
+  - id: dot
+    kind: container
+    layout:
+      width: 8
+      height: 8
+    style:
+      corner_radius: 4
+      background_color:
+        ref: tokens.info
+  - id: message
+    kind: text
+    classes:
+    - app_muted
+    text:
+      ref: properties.message
+    layout:
+      width: fill
+      shrink: 1
+      min_width: 0
+    style:
+      typography:
+        wrap: false
+        overflow: ellipsis
+variants:
+- name: success
+  priority: 1
+  description: success
+  when:
+    op: eq
+    args:
+    - ref: properties.tone
+    - success
+  overrides:
+  - target: dot
+    style:
+      background_color:
+        ref: tokens.success
+- name: error
+  priority: 2
+  description: error
+  when:
+    op: eq
+    args:
+    - ref: properties.tone
+    - error
+  overrides:
+  - target: dot
+    style:
+      background_color:
+        ref: tokens.error
+behavior:
+  state_management: stateless
+  interactions: []
+animations: []
+responsive: []
+accessibility:
+  role: group
+  name: Persistent presence status
+  focusable: false
+acceptance:
+  behavior:
+  - name: reflect_input
+    description: Render message without emitting a request.
+    given:
+      properties.message: Ready
+    when: []
+    expect:
+    - type: node
+      target: message
+      path: text
+      equals: Ready
+  visual:
+  - name: initial_layout
+    description: Persistent presence status
+    viewport:
+      width: 960
+      height: 640
+    given: {}
+    expect:
+    - target: bar
+      path: layout.mode
+      equals: row
+    - target: bar
+      path: layout.height
+      equals: 32
+    tolerance:
+      geometry_px: 1
+      color_channel: 2

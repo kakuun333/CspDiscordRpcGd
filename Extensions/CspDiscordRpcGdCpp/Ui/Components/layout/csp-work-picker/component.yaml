@@ -1,0 +1,182 @@
+schema_version: 1.3.0
+stylesheets:
+- '@/styles/stylesheet.yaml'
+- '@project/styles/stylesheet.yaml'
+theme: '@project/themes/cyan-dark.yaml'
+component:
+  name: CspWorkPicker
+  description: Search and adaptive work grid for the content slot of a centered Dialog.
+  version: 1.0.0
+  category: layout
+tokens: {}
+properties:
+  query:
+    type: string
+    required: false
+    default: ''
+    description: Accepted work name filter.
+  works:
+    type: array
+    required: false
+    default: []
+    description: Filtered records keyed by cache path with label and optional thumbnail.
+  selected_ids:
+    type: array
+    required: false
+    default: []
+    description: Accepted selection by cache path.
+  columns:
+    type: integer
+    required: false
+    default: 0
+    description: Zero lets GridView fit as many columns as the current dialog width allows.
+  empty:
+    type: boolean
+    required: false
+    default: true
+    description: Show feedback for an empty filter result.
+  suggestions:
+    type: array
+    required: false
+    default: []
+    description: Ordered work names from the host.
+slots: {}
+state: {}
+events:
+  query_changed:
+    description: Forward the query changed event once to the host.
+    payload:
+      query:
+        type: string
+        required: true
+        description: Proposed value.
+  selected_ids_changed:
+    description: Forward the selected ids changed event once to the host.
+    payload:
+      selected_ids:
+        type: array
+        required: true
+        description: Proposed selected_ids.
+structure:
+  id: picker
+  kind: container
+  layout:
+    mode: column
+    width: fill
+    height: fill
+    gap: 12
+  children:
+  - id: query
+    kind: component
+    component: Search
+    classes:
+    - app_work_search
+    component_properties:
+      variant: bar
+      placeholder: Search work name
+      query:
+        ref: properties.query
+      suggestions:
+        ref: properties.suggestions
+    component_events:
+      query_changed:
+        event: query_changed
+        payload:
+          query: query
+      submitted:
+        event: query_changed
+        payload:
+          query: query
+    layout:
+      width: fill
+  - id: grid
+    kind: component
+    component: GridView
+    component_properties:
+      items:
+        ref: properties.works
+      columns:
+        ref: properties.columns
+      min_item_width: 168
+      item_height: 220
+      column_gap: 16
+      row_gap: 16
+      selected_ids:
+        ref: properties.selected_ids
+      accessible_name: CSP works
+    component_events:
+      selected_ids_changed:
+        event: selected_ids_changed
+        payload:
+          selected_ids: selected_ids
+    layout:
+      width: fill
+      height: 0
+      shrink: 1
+      min_height: 0
+      grow: 1
+  - id: empty
+    kind: text
+    classes:
+    - app_muted
+    text: No works match the current search.
+    layout:
+      width: fill
+    style:
+      typography:
+        wrap: false
+        overflow: ellipsis
+        horizontal_align: center
+    visible:
+      ref: properties.empty
+variants: []
+behavior:
+  state_management: controlled
+  interactions: []
+animations: []
+responsive: []
+accessibility:
+  role: group
+  name: Search and select a CSP work
+  focusable: false
+acceptance:
+  behavior:
+  - name: reflect_input
+    description: Reflect the accepted filter without emitting an edit.
+    given:
+      properties.query: Clip
+    when: []
+    expect:
+    - type: node
+      target: query
+      path: component_properties.query
+      equals: Clip
+    - type: event
+      event: query_changed
+      count: 0
+    - type: event
+      event: selected_ids_changed
+      count: 0
+  visual:
+  - name: initial_layout
+    description: Search and select a CSP work
+    viewport:
+      width: 960
+      height: 640
+    given: {}
+    expect:
+    - target: picker
+      path: layout.mode
+      equals: column
+    - target: picker
+      path: layout.gap
+      equals: 12
+    - target: grid
+      path: component_properties.columns
+      equals: 0
+    - target: grid
+      path: component_properties.item_height
+      equals: 220
+    tolerance:
+      geometry_px: 1
+      color_channel: 2

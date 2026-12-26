@@ -1,0 +1,71 @@
+schema_version: 1.3.0
+stylesheets: ["@/styles/stylesheet.yaml", "@project/styles/stylesheet.yaml"]
+theme: "@project/themes/cyan-dark.yaml"
+component:
+  name: CspWorkDialog
+  description: Responsive work chooser with a fixed modal boundary and an animated task surface.
+  version: 1.0.0
+  category: layout
+tokens: {}
+properties:
+  open: { type: boolean, required: false, default: false, description: Show the chooser and capture focus immediately. }
+  confirm_disabled: { type: boolean, required: false, default: true, description: Block confirmation until a work is selected. }
+slots: {}
+state: {}
+events:
+  confirmed: { description: Commit the current work., payload: {} }
+  dismissed: { description: Discard the current selection., payload: {} }
+structure:
+  id: dialog
+  kind: component
+  component: Dialog
+  layout: { width: fill, height: fill }
+  style: { opacity: 0, scale: 0.92, transform_origin: center }
+  component_properties:
+    title: Choose CSP Work
+    text: ""
+    confirm_label: Choose
+    confirm_disabled: { ref: properties.confirm_disabled }
+    open: { ref: properties.open }
+  component_events:
+    confirmed: { event: confirmed, payload: {} }
+    dismissed: { event: dismissed, payload: {} }
+  children:
+    - id: picker
+      kind: component
+      component: CspWorkPicker
+      component_properties: {}
+      layout: { width: fill, height: fill }
+variants:
+  - name: presented
+    description: Fade in the modal and scale its centered foreground while keeping the scrim full size.
+    when: &open { ref: properties.open }
+    priority: 10
+    overrides:
+      - { target: dialog, style: { opacity: 1, scale: 1 } }
+behavior:
+  state_management: controlled
+  interactions: []
+animations:
+  - { target: dialog, properties: [style.opacity], when: *open, duration_ms: 200, easing: ease_out, respect_reduced_motion: true }
+  - { target: dialog, properties: [style.scale], when: *open, duration_ms: 320, easing: expressive_spatial, respect_reduced_motion: true }
+responsive: []
+accessibility: { role: dialog, name: Choose CSP Work, focusable: false }
+acceptance:
+  behavior:
+    - name: present
+      description: Opening alone does not commit a selection.
+      given: { properties.open: true }
+      when: []
+      expect:
+        - { type: event, event: confirmed, count: 0 }
+        - { type: event, event: dismissed, count: 0 }
+  visual:
+    - name: centered
+      description: Fully visible at the end of entry.
+      viewport: { width: 960, height: 640 }
+      given: { properties.open: true }
+      expect:
+        - { target: dialog, path: style.opacity, equals: 1 }
+        - { target: dialog, path: style.scale, equals: 1 }
+      tolerance: { geometry_px: 1, color_channel: 2 }

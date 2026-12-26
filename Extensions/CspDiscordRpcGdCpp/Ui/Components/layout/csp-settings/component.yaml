@@ -1,0 +1,295 @@
+schema_version: 1.3.0
+stylesheets:
+- '@/styles/stylesheet.yaml'
+- '@project/styles/stylesheet.yaml'
+theme: '@project/themes/cyan-dark.yaml'
+component:
+  name: CspSettings
+  description: Interface language, CLIPStudioCommon path and window close action
+  version: 1.0.0
+  category: layout
+tokens: {}
+properties:
+  path:
+    type: string
+    required: false
+    default: ''
+    description: Optional CLIPStudioCommon location.
+  hint:
+    type: string
+    required: false
+    default: No CLIPStudioCommon folder detected
+    description: Current hint.
+  quit:
+    type: boolean
+    required: false
+    default: false
+    description: Close on exit when true. Otherwise minimize to the tray.
+  locale:
+    type: string
+    required: false
+    default: en
+    description: Accepted Godot interface locale, independent of Discord Rich Presence.
+  locales:
+    type: array
+    required: false
+    default:
+    - id: en
+      label: English
+    - id: zh_TW
+      label: 繁體中文
+    - id: zh_CN
+      label: 简体中文
+    - id: ja
+      label: 日本語
+    description: Supported interface languages in native spelling.
+slots: {}
+state: {}
+events:
+  path_changed:
+    description: Forward the path changed event once to the host.
+    payload:
+      value:
+        type: string
+        required: true
+        description: Proposed value.
+  tray_requested:
+    description: Forward the tray requested event once to the host.
+    payload:
+      selected:
+        type: boolean
+        required: true
+        description: Proposed selected.
+  quit_requested:
+    description: Forward the quit requested event once to the host.
+    payload:
+      selected:
+        type: boolean
+        required: true
+        description: Proposed selected.
+  locale_changed:
+    description: Propose an interface locale.
+    payload:
+      selected_id:
+        type: string
+        required: true
+        description: Godot locale ID.
+structure:
+  id: settings
+  kind: container
+  classes:
+  - app_page
+  layout:
+    mode: column
+  children:
+  - id: language
+    kind: container
+    classes:
+    - app_row
+    layout:
+      mode: row
+    children:
+    - id: language_caption
+      kind: text
+      classes:
+      - app_text
+      text: Interface Language
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+      style:
+        typography:
+          wrap: false
+          overflow: ellipsis
+    - id: locale
+      kind: component
+      component: ExposedDropdownMenu
+      component_properties:
+        mode: read_only
+        label: ''
+        selected_id:
+          ref: properties.locale
+        items:
+          ref: properties.locales
+      component_events:
+        selected_id_changed:
+          event: locale_changed
+          payload:
+            selected_id: selected_id
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+  - id: directory
+    kind: container
+    classes:
+    - app_row
+    layout:
+      mode: row
+    children:
+    - id: path_caption
+      kind: text
+      classes:
+      - app_text
+      text: CLIPStudioCommon Root Path
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+      style:
+        typography:
+          wrap: false
+          overflow: ellipsis
+    - id: path
+      kind: component
+      component: TextField
+      component_properties:
+        variant: filled
+        label: ''
+        value:
+          ref: properties.path
+        placeholder:
+          ref: properties.hint
+      component_events:
+        value_changed:
+          event: path_changed
+          payload:
+            value: value
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+  - id: closing
+    kind: container
+    classes:
+    - app_row
+    layout:
+      mode: row
+    children:
+    - id: close_caption
+      kind: text
+      classes:
+      - app_text
+      text: Window Close Action
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+      style:
+        typography:
+          wrap: false
+          overflow: ellipsis
+    - id: choices
+      kind: container
+      layout:
+        mode: row
+        gap: 8
+        align: center
+        width: fill
+        shrink: 1
+        min_width: 0
+      children:
+      - id: tray
+        kind: component
+        component: RadioButton
+        component_properties:
+          accessible_name: Minimize to System Tray
+          selected:
+            op: not
+            args:
+            - ref: properties.quit
+        component_events:
+          selected_changed:
+            event: tray_requested
+            payload:
+              selected: selected
+      - id: tray_text
+        kind: text
+        classes:
+        - app_text
+        text: Minimize to System Tray
+        layout:
+          width: auto
+        style:
+          typography:
+            wrap: false
+            overflow: ellipsis
+      - id: quit
+        kind: component
+        component: RadioButton
+        component_properties:
+          accessible_name: Close
+          selected:
+            ref: properties.quit
+        component_events:
+          selected_changed:
+            event: quit_requested
+            payload:
+              selected: selected
+      - id: quit_text
+        kind: text
+        classes:
+        - app_text
+        text: Close
+        layout:
+          width: auto
+        style:
+          typography:
+            wrap: false
+            overflow: ellipsis
+variants: []
+behavior:
+  state_management: controlled
+  interactions: []
+animations: []
+responsive: []
+accessibility:
+  role: group
+  name: CLIPStudioCommon path and window close action
+  focusable: false
+acceptance:
+  behavior:
+  - name: reflect_input
+    description: Render quit without emitting a request.
+    given:
+      properties.quit: true
+    when: []
+    expect:
+    - type: node
+      target: tray
+      path: component_properties.selected
+      equals: false
+    - type: event
+      event: path_changed
+      count: 0
+    - type: event
+      event: tray_requested
+      count: 0
+    - type: event
+      event: quit_requested
+      count: 0
+    - type: node
+      target: locale
+      path: component_properties.selected_id
+      equals: en
+    - type: event
+      event: locale_changed
+      count: 0
+  visual:
+  - name: initial_layout
+    description: CLIPStudioCommon path and window close action
+    viewport:
+      width: 960
+      height: 640
+    given: {}
+    expect:
+    - target: settings
+      path: layout.mode
+      equals: column
+    - target: choices
+      path: layout.gap
+      equals: 8
+    tolerance:
+      geometry_px: 1
+      color_channel: 2

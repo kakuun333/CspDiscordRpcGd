@@ -1,0 +1,100 @@
+schema_version: 1.3.0
+stylesheets:
+- '@/styles/stylesheet.yaml'
+- '@project/styles/stylesheet.yaml'
+theme: '@project/themes/cyan-dark.yaml'
+component:
+  name: CspWorkTile
+  description: Noninteractive work thumbnail and caption
+  version: 1.0.0
+  category: layout
+tokens: {}
+properties:
+  source:
+    type: asset
+    required: false
+    default: '@/icons/no-image.svg'
+    description: Thumbnail asset or local work image.
+  caption:
+    type: string
+    required: false
+    default: Untitled Work
+    description: Current caption.
+slots: {}
+state: {}
+events: {}
+structure:
+  id: tile
+  kind: container
+  layout:
+    mode: column
+    width: fill
+    height: 220
+    padding: 10
+    gap: 10
+    align: center
+    justify: center
+  children:
+  - id: thumbnail
+    kind: component
+    component: Image
+    component_properties:
+      source:
+        ref: properties.source
+      alt_text:
+        ref: properties.caption
+      width: 160
+      height: 160
+      corner_radius: 6
+  - id: name
+    kind: text
+    classes:
+    - app_text
+    text:
+      ref: properties.caption
+    layout:
+      width: fill
+    style:
+      typography:
+        wrap: false
+        overflow: ellipsis
+        horizontal_align: center
+variants: []
+behavior:
+  state_management: stateless
+  interactions: []
+animations: []
+responsive: []
+accessibility:
+  role: group
+  name: Noninteractive work thumbnail and caption
+  focusable: false
+acceptance:
+  behavior:
+  - name: reflect_input
+    description: Render caption without emitting a request.
+    given:
+      properties.caption: Sketch
+    when: []
+    expect:
+    - type: node
+      target: name
+      path: text
+      equals: Sketch
+  visual:
+  - name: initial_layout
+    description: Noninteractive work thumbnail and caption
+    viewport:
+      width: 960
+      height: 640
+    given: {}
+    expect:
+    - target: tile
+      path: layout.mode
+      equals: column
+    - target: tile
+      path: layout.height
+      equals: 220
+    tolerance:
+      geometry_px: 1
+      color_channel: 2

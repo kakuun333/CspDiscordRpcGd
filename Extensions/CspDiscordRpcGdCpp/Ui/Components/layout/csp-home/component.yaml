@@ -1,0 +1,341 @@
+schema_version: 1.3.0
+stylesheets:
+- '@/styles/stylesheet.yaml'
+- '@project/styles/stylesheet.yaml'
+theme: '@project/themes/cyan-dark.yaml'
+component:
+  name: CspHome
+  description: Presence actions and optional fields
+  version: 1.0.0
+  category: layout
+tokens: {}
+properties:
+  enabled:
+    type: boolean
+    required: false
+    default: false
+    description: Accepted Discord Rich Presence state.
+  icon_id:
+    type: string
+    required: false
+    default: '1'
+    description: Current icon id.
+  language_id:
+    type: string
+    required: false
+    default: '0'
+    description: Current language id.
+  work_label:
+    type: string
+    required: false
+    default: Browse
+    description: Current work label.
+  icons:
+    type: array
+    required: false
+    default:
+    - id: '0'
+      label: Original
+      icon: '@project/icons/CspIconOriginal.png'
+    - id: '1'
+      label: Version 5.0
+      icon: '@project/icons/CspIconVersion5.png'
+    description: CSP artwork choices with stable string IDs.
+  languages:
+    type: array
+    required: false
+    default:
+    - id: '0'
+      label: English
+    - id: '1'
+      label: 日本語
+    - id: '2'
+      label: 繁體中文
+    - id: '3'
+      label: 简体中文
+    description: Localized presence languages with stable string IDs.
+slots:
+  groups:
+    min_children: 0
+    max_children: null
+    description: Ordered CspPropertyGroup instances.
+state: {}
+events:
+  presence_changed:
+    description: Forward the presence changed event once to the host.
+    payload:
+      checked:
+        type: boolean
+        required: true
+        description: Proposed checked.
+  update_requested:
+    description: Forward the update requested event once to the host.
+    payload: {}
+  icon_changed:
+    description: Forward the icon changed event once to the host.
+    payload:
+      selected_id:
+        type: string
+        required: true
+        description: Proposed selected_id.
+  language_changed:
+    description: Forward the language changed event once to the host.
+    payload:
+      selected_id:
+        type: string
+        required: true
+        description: Proposed selected_id.
+  browse_requested:
+    description: Forward the browse requested event once to the host.
+    payload: {}
+structure:
+  id: home
+  kind: container
+  classes:
+  - app_page
+  layout:
+    mode: column
+  children:
+  - id: presence_row
+    kind: container
+    classes:
+    - app_row
+    layout:
+      mode: row
+    children:
+    - id: presence_label
+      kind: text
+      classes:
+      - app_text
+      text: Discord Rich Presence
+      layout:
+        width: fill
+        min_width: 206
+        shrink: 1
+      style:
+        typography:
+          wrap: false
+          overflow: ellipsis
+    - id: presence_cell
+      kind: container
+      layout:
+        mode: row
+        width: fill
+        shrink: 1
+      children:
+      - id: presence
+        kind: component
+        component: Switch
+        component_properties:
+          checked:
+            ref: properties.enabled
+          accessible_name: Discord Rich Presence
+        component_events:
+          checked_changed:
+            event: presence_changed
+            payload:
+              checked: checked
+        layout:
+          width: 52
+  - id: update_row
+    kind: container
+    classes:
+    - app_row
+    layout:
+      mode: row
+    children:
+    - id: update_label
+      kind: text
+      classes:
+      - app_text
+      text: Update Presence
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+      style:
+        typography:
+          wrap: false
+          overflow: ellipsis
+    - id: update
+      kind: component
+      component: Button
+      component_properties:
+        label: Update
+        color: filled
+      component_events:
+        activated:
+          event: update_requested
+          payload: {}
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+  - id: icon_row
+    kind: container
+    classes:
+    - app_row
+    layout:
+      mode: row
+    children:
+    - id: icon_label
+      kind: text
+      classes:
+      - app_text
+      text: CSP Icon
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+      style:
+        typography:
+          wrap: false
+          overflow: ellipsis
+    - id: icon
+      kind: component
+      component: ExposedDropdownMenu
+      component_properties:
+        items:
+          ref: properties.icons
+        selected_id:
+          ref: properties.icon_id
+        label: ''
+      component_events:
+        selected_id_changed:
+          event: icon_changed
+          payload:
+            selected_id: selected_id
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+  - id: language_row
+    kind: container
+    classes:
+    - app_row
+    layout:
+      mode: row
+    children:
+    - id: language_label
+      kind: text
+      classes:
+      - app_text
+      text: Rich Presence Text Language
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+      style:
+        typography:
+          wrap: false
+          overflow: ellipsis
+    - id: language
+      kind: component
+      component: ExposedDropdownMenu
+      component_properties:
+        items:
+          ref: properties.languages
+        selected_id:
+          ref: properties.language_id
+        label: ''
+      component_events:
+        selected_id_changed:
+          event: language_changed
+          payload:
+            selected_id: selected_id
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+  - id: browse_row
+    kind: container
+    classes:
+    - app_row
+    layout:
+      mode: row
+    children:
+    - id: browse_label
+      kind: text
+      classes:
+      - app_text
+      text: Choose CSP Work
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+      style:
+        typography:
+          wrap: false
+          overflow: ellipsis
+    - id: browse
+      kind: component
+      component: Button
+      component_properties:
+        label:
+          ref: properties.work_label
+        color: tonal
+      component_events:
+        activated:
+          event: browse_requested
+          payload: {}
+      layout:
+        width: fill
+        shrink: 1
+        min_width: 0
+  - id: groups
+    kind: slot
+    slot: groups
+variants: []
+behavior:
+  state_management: controlled
+  interactions: []
+animations: []
+responsive: []
+accessibility:
+  role: group
+  name: Presence actions and optional fields
+  focusable: false
+acceptance:
+  behavior:
+  - name: reflect_input
+    description: Render enabled without emitting a request.
+    given:
+      properties.enabled: true
+    when: []
+    expect:
+    - type: node
+      target: presence
+      path: component_properties.checked
+      equals: true
+    - type: event
+      event: presence_changed
+      count: 0
+    - type: event
+      event: update_requested
+      count: 0
+    - type: event
+      event: icon_changed
+      count: 0
+    - type: event
+      event: language_changed
+      count: 0
+    - type: event
+      event: browse_requested
+      count: 0
+  visual:
+  - name: initial_layout
+    description: Presence actions and optional fields
+    viewport:
+      width: 960
+      height: 640
+    given: {}
+    expect:
+    - target: home
+      path: layout.mode
+      equals: column
+    - target: home
+      path: layout.gap
+      equals: 12
+    tolerance:
+      geometry_px: 1
+      color_channel: 2

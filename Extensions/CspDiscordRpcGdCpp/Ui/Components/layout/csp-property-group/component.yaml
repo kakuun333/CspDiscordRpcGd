@@ -1,0 +1,300 @@
+schema_version: 1.3.0
+stylesheets:
+- '@/styles/stylesheet.yaml'
+- '@project/styles/stylesheet.yaml'
+theme: '@project/themes/cyan-dark.yaml'
+component:
+  name: CspPropertyGroup
+  description: Collapsible pair of presence fields
+  version: 1.0.0
+  category: layout
+tokens:
+  warning:
+    type: color
+    value: $app_warning
+    description: Advisory icon.
+properties:
+  title:
+    type: string
+    required: false
+    default: Small Image
+    description: Current title.
+  expanded:
+    type: boolean
+    required: false
+    default: true
+    description: Accepted expansion state. Changes only on host assignment.
+  warning:
+    type: string
+    required: false
+    default: ''
+    description: Optional activity button guidance.
+  first_label:
+    type: string
+    required: false
+    default: Small Image Key
+    description: Current first label.
+  second_label:
+    type: string
+    required: false
+    default: Small Image Text
+    description: Current second label.
+  first_hint:
+    type: string
+    required: false
+    default: https://example/image.png
+    description: Current first hint.
+  second_hint:
+    type: string
+    required: false
+    default: Drawing something
+    description: Current second hint.
+  first:
+    type: string
+    required: false
+    default: ''
+    description: Current first.
+  second:
+    type: string
+    required: false
+    default: ''
+    description: Current second.
+slots: {}
+state: {}
+events:
+  warning_requested:
+    description: Toggle the workspace tooltip for the warning button without changing expansion.
+    payload: {}
+  toggle_requested:
+    description: Forward the toggle requested event once to the host.
+    payload: {}
+  first_changed:
+    description: Forward the first changed event once to the host.
+    payload:
+      value:
+        type: string
+        required: true
+        description: Proposed value.
+  second_changed:
+    description: Forward the second changed event once to the host.
+    payload:
+      value:
+        type: string
+        required: true
+        description: Proposed value.
+structure:
+  id: group
+  kind: container
+  classes:
+  - app_page
+  layout:
+    mode: column
+  children:
+  - id: header
+    kind: container
+    classes:
+    - app_row
+    layout:
+      mode: row
+    children:
+    - id: toggle
+      kind: component
+      component: IconButton
+      component_properties:
+        label:
+          op: if
+          args:
+          - ref: properties.expanded
+          - Collapse
+          - Expand
+        icon:
+          op: if
+          args:
+          - ref: properties.expanded
+          - '@/icons/arrow-drop-down.svg'
+          - '@project/icons/Collapse.svg'
+        color: standard
+      component_events:
+        activated:
+          event: toggle_requested
+          payload: {}
+    - id: heading
+      kind: text
+      classes:
+      - app_text
+      text:
+        ref: properties.title
+      layout:
+        width: auto
+      style:
+        typography:
+          wrap: false
+          overflow: ellipsis
+    - id: warning
+      kind: component
+      component: IconButton
+      component_properties:
+        label: { ref: properties.warning }
+        icon: '@project/icons/Warning.svg'
+        color: standard
+        size: extra_small
+      component_events:
+        activated:
+          event: warning_requested
+          payload: {}
+      visible: { op: ne, args: [{ ref: properties.warning }, ''] }
+      style:
+        foreground_color: { ref: tokens.warning }
+  - id: fields
+    kind: container
+    classes:
+    - app_page
+    layout:
+      mode: column
+      padding:
+        top: 0
+        right: 0
+        bottom: 0
+        left: 24
+    children:
+    - id: first_row
+      kind: container
+      classes:
+      - app_row
+      layout:
+        mode: row
+      children:
+      - id: first_caption
+        kind: text
+        classes:
+        - app_text
+        text:
+          ref: properties.first_label
+        layout:
+          width: fill
+          shrink: 1
+          min_width: 0
+        style:
+          typography:
+            wrap: false
+            overflow: ellipsis
+      - id: first
+        kind: component
+        component: TextField
+        component_properties:
+          variant: filled
+          label: ''
+          value:
+            ref: properties.first
+          placeholder:
+            ref: properties.first_hint
+        component_events:
+          value_changed:
+            event: first_changed
+            payload:
+              value: value
+        layout:
+          width: fill
+          shrink: 1
+          min_width: 0
+    - id: second_row
+      kind: container
+      classes:
+      - app_row
+      layout:
+        mode: row
+      children:
+      - id: second_caption
+        kind: text
+        classes:
+        - app_text
+        text:
+          ref: properties.second_label
+        layout:
+          width: fill
+          shrink: 1
+          min_width: 0
+        style:
+          typography:
+            wrap: false
+            overflow: ellipsis
+      - id: second
+        kind: component
+        component: TextField
+        component_properties:
+          variant: filled
+          label: ''
+          value:
+            ref: properties.second
+          placeholder:
+            ref: properties.second_hint
+        component_events:
+          value_changed:
+            event: second_changed
+            payload:
+              value: value
+        layout:
+          width: fill
+          shrink: 1
+          min_width: 0
+    visible:
+      ref: properties.expanded
+variants: []
+behavior:
+  state_management: controlled
+  interactions: []
+animations: []
+responsive: []
+accessibility:
+  role: group
+  name: Collapsible pair of presence fields
+  focusable: false
+acceptance:
+  behavior:
+  - name: show_warning
+    description: Only request the warning tooltip when the warning button is activated.
+    given: { properties.warning: Discord activity guidance }
+    when:
+    - trigger: { type: activate, target: warning }
+    expect:
+    - { type: event, event: warning_requested, count: 1 }
+    - { type: event, event: toggle_requested, count: 0 }
+  - name: reflect_input
+    description: Render expanded without emitting a request.
+    given:
+      properties.expanded: false
+    when: []
+    expect:
+    - type: node
+      target: fields
+      path: visible
+      equals: false
+    - type: event
+      event: toggle_requested
+      count: 0
+    - type: event
+      event: first_changed
+      count: 0
+    - type: event
+      event: second_changed
+      count: 0
+  visual:
+  - name: initial_layout
+    description: Collapsible pair of presence fields
+    viewport:
+      width: 960
+      height: 640
+    given: {}
+    expect:
+    - target: group
+      path: layout.mode
+      equals: column
+    - target: warning
+      path: visible
+      equals: false
+    - target: fields
+      path: visible
+      equals: true
+    tolerance:
+      geometry_px: 1
+      color_channel: 2

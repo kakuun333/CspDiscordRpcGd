@@ -1,0 +1,208 @@
+schema_version: 1.3.0
+stylesheets:
+- '@/styles/stylesheet.yaml'
+- '@project/styles/stylesheet.yaml'
+theme: '@project/themes/cyan-dark.yaml'
+component:
+  name: CspWorkspace
+  description: Controlled pages with a private hover and keyboard focus hint overlay.
+  version: 1.0.0
+  category: layout
+tokens: {}
+properties:
+  page:
+    type: string
+    required: false
+    default: home
+    description: Accepted destination ID.
+  expanded:
+    type: boolean
+    required: false
+    default: true
+    description: Accepted expansion state. Changes only on host assignment.
+  destinations:
+    type: array
+    required: false
+    default:
+    - id: home
+      label: Home
+      icon: '@/icons/home.svg'
+    - id: settings
+      label: Settings
+      icon: '@/icons/settings.svg'
+    description: Ordered pages with unique IDs, visible labels and icon references.
+slots: {}
+state:
+  hint_open:
+    type: boolean
+    default: false
+    description: The anchor was activated or its hover or focus delay elapsed.
+  hint_text:
+    type: string
+    default: ''
+    description: Accessible help supplied by the active anchor.
+events:
+  page_changed:
+    description: Forward the page changed event once to the host.
+    payload:
+      selected_id:
+        type: string
+        required: true
+        description: Proposed selected_id.
+  expanded_changed:
+    description: Forward the expanded changed event once to the host.
+    payload:
+      expanded:
+        type: boolean
+        required: true
+        description: Proposed expanded.
+structure:
+  id: workspace
+  classes: [app_shell]
+  kind: container
+  layout:
+    mode: column
+    width: fill
+    height: fill
+  children:
+  - id: title
+    kind: component
+    component: CspTitleBar
+    component_properties: {}
+  - id: body
+    kind: container
+    layout:
+      mode: row
+      width: fill
+      height: fill
+      shrink: 1
+      min_height: 0
+    children:
+    - id: navigation
+      kind: component
+      component: NavigationRail
+      classes: [app_shell]
+      component_properties:
+        destinations:
+          ref: properties.destinations
+        selected_id:
+          ref: properties.page
+        expanded:
+          ref: properties.expanded
+      component_events:
+        selected_id_changed:
+          event: page_changed
+          payload:
+            selected_id: selected_id
+        expanded_changed:
+          event: expanded_changed
+          payload:
+            expanded: expanded
+    - id: page_column
+      kind: container
+      layout:
+        mode: column
+        width: fill
+        height: fill
+        grow: 1
+        shrink: 1
+        min_width: 0
+        gap: 8
+        margin: { left: 0, top: 0, right: 16, bottom: 16 }
+      children:
+      - id: page
+        classes: [app_page_panel]
+        kind: container
+        layout:
+          mode: column
+          width: fill
+          height: fill
+          grow: 1
+          shrink: 1
+          min_height: 0
+          padding: { left: 0, top: 16, right: 0, bottom: 12 }
+        children:
+        - id: scroll
+          kind: component
+          component: ScrollView
+          component_properties:
+            direction: both
+            scrollbar_visibility: auto
+            track_visibility: true
+          layout:
+            width: fill
+            height: fill
+            shrink: 1
+            min_height: 0
+      - id: status
+        kind: component
+        component: CspStatusBar
+        component_properties: {}
+        layout:
+          width: fill
+          shrink: 0
+  - id: hint
+    kind: component
+    component: Tooltip
+    layout:
+      position: absolute
+      z_index: 5
+    component_properties:
+      open:
+        ref: state.hint_open
+      text:
+        ref: state.hint_text
+variants: []
+behavior:
+  state_management: hybrid
+  interactions: []
+animations: []
+responsive: []
+accessibility:
+  role: group
+  name: Main navigation and scrollable page
+  focusable: false
+acceptance:
+  behavior:
+  - name: reflect_input
+    description: Render page without emitting a request.
+    given:
+      properties.page: home
+    when: []
+    expect:
+    - type: node
+      target: navigation
+      path: component_properties.selected_id
+      equals: home
+    - type: event
+      event: page_changed
+      count: 0
+    - type: event
+      event: expanded_changed
+      count: 0
+  visual:
+  - name: initial_layout
+    description: Main navigation and scrollable page
+    viewport:
+      width: 960
+      height: 640
+    given: {}
+    expect:
+    - target: workspace
+      path: layout.mode
+      equals: column
+    - target: page_column
+      path: layout.gap
+      equals: 8
+    - target: scroll
+      path: component_properties.track_visibility
+      equals: true
+    - target: page
+      path: style.corner_radius
+      equals: 20
+    - target: navigation
+      path: component_properties.expanded
+      equals: true
+    tolerance:
+      geometry_px: 1
+      color_channel: 2

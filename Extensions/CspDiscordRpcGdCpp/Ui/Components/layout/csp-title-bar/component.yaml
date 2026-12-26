@@ -1,0 +1,146 @@
+schema_version: 1.3.0
+stylesheets:
+- '@/styles/stylesheet.yaml'
+- '@project/styles/stylesheet.yaml'
+theme: '@project/themes/cyan-dark.yaml'
+component:
+  name: CspTitleBar
+  description: Desktop title and window actions
+  version: 1.0.0
+  category: layout
+tokens: {}
+properties:
+  maximized:
+    type: boolean
+    required: false
+    default: false
+    description: Use the restore icon while maximized.
+slots: {}
+state: {}
+events:
+  minimize_requested:
+    description: Forward the minimize requested event once to the host.
+    payload: {}
+  maximize_requested:
+    description: Forward the maximize requested event once to the host.
+    payload: {}
+  close_requested:
+    description: Forward the close requested event once to the host.
+    payload: {}
+structure:
+  id: title_bar
+  kind: container
+  classes:
+  - app_bar
+  layout:
+    mode: row
+    height: 48
+  children:
+  - id: brand
+    kind: image
+    asset: '@project/icons/Icon.svg'
+    layout:
+      width: 20
+      height: 20
+  - id: caption
+    kind: text
+    classes:
+    - app_text
+    text: CspDiscordRpcGd
+    layout:
+      width: fill
+      shrink: 1
+      min_width: 0
+    style:
+      typography:
+        wrap: false
+        overflow: ellipsis
+  - id: minimize
+    kind: component
+    component: IconButton
+    component_properties:
+      label: Minimize
+      icon: '@/icons/minimize.svg'
+      color: standard
+      size: extra_small
+    component_events:
+      activated:
+        event: minimize_requested
+        payload: {}
+  - id: maximize
+    kind: component
+    component: IconButton
+    component_properties:
+      label: Toggle maximize
+      icon:
+        op: if
+        args:
+        - ref: properties.maximized
+        - '@/icons/restore.svg'
+        - '@/icons/maximize.svg'
+      color: standard
+      size: extra_small
+    component_events:
+      activated:
+        event: maximize_requested
+        payload: {}
+  - id: close
+    kind: component
+    component: IconButton
+    component_properties:
+      label: Close
+      icon: '@/icons/close.svg'
+      color: standard
+      size: extra_small
+    component_events:
+      activated:
+        event: close_requested
+        payload: {}
+variants: []
+behavior:
+  state_management: controlled
+  interactions: []
+animations: []
+responsive: []
+accessibility:
+  role: group
+  name: Desktop title and window actions
+  focusable: false
+acceptance:
+  behavior:
+  - name: reflect_input
+    description: Render maximized without emitting a request.
+    given:
+      properties.maximized: true
+    when: []
+    expect:
+    - type: node
+      target: maximize
+      path: component_properties.icon
+      equals: '@/icons/restore.svg'
+    - type: event
+      event: minimize_requested
+      count: 0
+    - type: event
+      event: maximize_requested
+      count: 0
+    - type: event
+      event: close_requested
+      count: 0
+  visual:
+  - name: initial_layout
+    description: Desktop title and window actions
+    viewport:
+      width: 960
+      height: 640
+    given: {}
+    expect:
+    - target: title_bar
+      path: layout.mode
+      equals: row
+    - target: title_bar
+      path: layout.height
+      equals: 48
+    tolerance:
+      geometry_px: 1
+      color_channel: 2
