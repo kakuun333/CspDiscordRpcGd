@@ -66,4 +66,6 @@ python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
 
 Use `--template-only` for templates in `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/`. Full exports go to `Export/<platform>/<architecture>/Release-Compact/`. Use `--dry-run --platform macos` to inspect another target without downloading or building. Targets are `windows`, `macos` and `linux`.
 
+A full export includes a Godot console launcher. Windows places `CspDiscordRpcGd.console.exe` and Linux places `CspDiscordRpcGd.sh` beside the executable. On macOS, the DMG contains `CspDiscordRpcGd.command`. Keep it next to the `.app` when copying it. Run the launcher to see application output in a terminal.
+
 The compact build uses OpenGL, `optimize=size_extra` and `lto=full`. It retains advanced text shaping, SVG, image decoding and GDExtension. It omits 3D, physics, navigation, GDScript, Vulkan, D3D12 and Metal. Lower `--jobs` if memory is limited. Use the standard export above for additional engine features.

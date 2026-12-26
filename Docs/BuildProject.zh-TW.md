@@ -66,4 +66,6 @@ python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
 
 `--template-only` 只編譯模板。模板位於 `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/`。完整匯出位於 `Export/<平台>/<架構>/Release-Compact/`。可加上 `--dry-run --platform macos` 檢視其他平台的指令，不會下載或編譯。可選平台為 `windows`、`macos`、`linux`。
 
+完整匯出會一併產生 Godot 主控台啟動器。Windows 的 `CspDiscordRpcGd.console.exe` 和 Linux 的 `CspDiscordRpcGd.sh` 位於主程式旁。macOS 的 `CspDiscordRpcGd.command` 位於 DMG 內，複製時請與 `.app` 放在同一目錄。執行啟動器即可在終端機查看程式輸出。
+
 精簡版使用 OpenGL、`optimize=size_extra` 和 `lto=full`，保留進階文字排版、SVG、圖片解碼與 GDExtension。未包含 3D、物理、導航、GDScript、Vulkan、D3D12 或 Metal。記憶體不足時可降低 `--jobs`。需要其他引擎功能時可使用上方標準匯出流程。
