@@ -12,21 +12,30 @@ config_version=5
 
 config/name="CspDiscordRpcGd"
 run/main_scene="uid://d4f7evr46uyiu"
-config/features=PackedStringArray("4.6", "Forward Plus")
+config/features=PackedStringArray("4.6", "GL Compatibility")
+run/low_processor_mode=true
+run/low_processor_mode_sleep_usec=4000
 boot_splash/show_image=false
 config/icon="res://icon.svg"
+
+[audio]
+
+driver/driver="Dummy"
 
 [display]
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/aspect="ignore"
-
-[physics]
-
-3d/physics_engine="Jolt Physics"
+window/vsync/vsync_mode=1
 
 [rendering]
 
-rendering_device/driver.windows="d3d12"
-textures/vram_compression/import_etc2_astc=true
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+gl_compatibility/item_buffer_size=1024
+limits/global_shader_variables/buffer_size=256
+
+[threading]
+
+worker_pool/max_threads=2
