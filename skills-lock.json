@@ -1,8 +1,8 @@
 {
   "skills": {
     "cross-framework-ui-components": {
-      "commit": "35c43ab774eb3fc4b727714b24c76adb040bb638",
-      "computedHash": "31e656e9a1ab58ffa31a5b1298563253895d906ab20cada59a41928ccc218e3f",
+      "commit": "31d93ad4493d404314dfb15bb85fe1b004d79517",
+      "computedHash": "a36176f8cd6c5165c4cdf95f7d00b861e955c8090f70fda90935c6c42f62d86e",
       "skillPath": "skills/cross-framework-ui-components/SKILL.md",
       "source": "kakuun333/CrossFrameworkUiComponents",
       "sourceType": "github"
