@@ -1,0 +1,8 @@
+version: "1.0"
+tokens:
+  app_dropdown_field_variant: { type: string, value: filled }
+  app_gap: { type: length, value: 12 }
+  app_small: { type: length, value: 8 }
+  app_warning: { type: color, value: "#E4C285" }
+  app_scrim: { type: color, value: "#080F1985" }
+  app_radius: { type: length, value: 6 }

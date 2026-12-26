@@ -1,0 +1,6 @@
+version: "1.0"
+
+components: Extensions/CspDiscordRpcGdCpp/Ui/Components
+styles: Extensions/CspDiscordRpcGdCpp/Ui/Styles
+icons: Extensions/CspDiscordRpcGdCpp/Resources/Icons
+themes: Extensions/CspDiscordRpcGdCpp/Ui/Themes

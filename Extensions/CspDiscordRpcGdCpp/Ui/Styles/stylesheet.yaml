@@ -1,0 +1,35 @@
+version: "1.0"
+tokens: "@project/styles/tokens.yaml"
+styles:
+  app_page:
+    width: fill
+    gap: $app_gap
+    background_color: $color_surface
+  app_row:
+    width: fill
+    gap: $app_gap
+    align: center
+  app_text:
+    text_color: $color_on_surface
+    font_size: $font_size_body
+  app_muted:
+    extends: app_text
+    text_color: $color_on_surface_variant
+  app_page_panel:
+    background_color: $color_surface
+    border_radius: 20
+  app_shell:
+    background_color: $color_surface_container
+  app_work_search:
+    background_color: $color_surface
+    border_radius: 28
+  app_bar:
+    extends: app_row
+    background_color: $color_surface_container
+    gap: $app_small
+    padding_horizontal: $app_small
+  app_status:
+    extends: app_bar
+    height: 32
+    border_radius: $app_radius
+    background_color: $color_surface_container_low
