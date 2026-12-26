@@ -788,6 +788,24 @@ void CspDiscordRpcGdCppMainControl::_process(double Delta)
     ActivationDelay -= Delta;
     if (ActivationDelay > 0) return;
     ActivationDelay = 0.1;
+#if defined(LINUXBSD_ENABLED)
+    if (Tray.IsHidden())
+    {
+        const auto Action = Tray.Poll();
+        if (Action == LinuxTray::Action::Quit)
+        {
+            ExecuteCloseAction(ECloseAction::Close);
+            return;
+        }
+        if (Action == LinuxTray::Action::Restore || Instance.ConsumeActivation())
+        {
+            Tray.RestoreWindow();
+            get_window()->grab_focus();
+            UpdateStatusText("Window restored from the system tray.");
+        }
+        return;
+    }
+#endif
     if (!Instance.ConsumeActivation()) return;
     if (auto* Owner = get_window())
     {
@@ -802,6 +820,9 @@ void CspDiscordRpcGdCppMainControl::_process(double Delta)
 
 void CspDiscordRpcGdCppMainControl::_exit_tree()
 {
+#if defined(LINUXBSD_ENABLED)
+    Tray.Close();
+#endif
     if (!Workspace) return;
     SavePropertySettings();
     CspDiscordRpcService::Get().Shutdown();
@@ -1157,6 +1178,14 @@ void CspDiscordRpcGdCppMainControl::ExecuteCloseAction(ECloseAction InCloseActio
     switch (InCloseAction)
     {
         case ECloseAction::MinimizeToSystemTray:
+#if defined(LINUXBSD_ENABLED)
+            if (Tray.HideWindow(Ui::Texture("@project/icons/Icon.svg")))
+            {
+                set_process(true);
+                UpdateStatusText("Window minimized to the system tray.");
+                break;
+            }
+#endif
             EnsureCloseStatusIndicator();
 
             if (CloseStatusIndicator != nullptr)

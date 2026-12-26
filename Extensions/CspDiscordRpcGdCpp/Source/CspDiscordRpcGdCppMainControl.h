@@ -2,6 +2,9 @@
 
 #include "CspDiscordRpcGdCppWorkData.h"
 #include "Platform/SingleInstance.h"
+#if defined(LINUXBSD_ENABLED)
+    #include "Platform/LinuxTray.h"
+#endif
 #include "godot_cpp/classes/control.hpp"
 #include "godot_cpp/classes/display_server.hpp"
 #include "godot_cpp/classes/input_event.hpp"
@@ -65,6 +68,9 @@ protected:
 
 private:
     SingleInstance Instance;
+#if defined(LINUXBSD_ENABLED)
+    LinuxTray Tray;
+#endif
     double ActivationDelay = 0;
     enum class EStatusTone : uint8_t
     {

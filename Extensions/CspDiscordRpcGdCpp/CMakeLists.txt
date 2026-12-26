@@ -127,6 +127,13 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
         glaze::glaze
 )
 
+if(PLATFORM STREQUAL "linux")
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(LINUX_TRAY REQUIRED IMPORTED_TARGET libsystemd x11)
+    target_sources(${PROJECT_NAME} PRIVATE Source/Platform/LinuxTray.cpp)
+    target_link_libraries(${PROJECT_NAME} PRIVATE PkgConfig::LINUX_TRAY)
+endif()
+
 if(PLATFORM STREQUAL "linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     # Godot can export its own libstdc++ symbols. Keep the extension's C++
     # runtime private so streams and locales use the same allocator throughout.

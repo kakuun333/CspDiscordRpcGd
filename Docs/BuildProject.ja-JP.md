@@ -7,7 +7,7 @@
 - Git, Node.js (npm, npx), Python 3.11+, SCons 4+, CMake 3.25+, Ninja
 - Windows (x86-64) — Visual Studio (MSVC, Windows SDK, C++23)
 - macOS (Universal) — Xcode Command Line Tools (C++23)
-- Linux (x86-64、試験対応) — C++23 に対応した GCC と静的ライブラリ `libstdc++.a`、`libgcc.a`
+- Linux (x86-64、試験対応) — C++23 に対応した GCC と静的ライブラリ `libstdc++.a`、`libgcc.a`、`pkg-config`、libsystemd と X11 の開発パッケージ
 - Godot 4.6。エディターの実行ファイルを `GODOT_PATH` に指定するか、`godot` に PATH を通してください。エクスポートには同じバージョンのエクスポートテンプレートが必要です。
 
 ## godot-cpp-guide のインストール
@@ -33,6 +33,8 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --proje
 既定では実行中の OS に対応する設定が選ばれます。ビルドに成功したら Godot で `project.godot` を開き、インポートが完了したら **F5** を押します。
 
 Linux の初回ビルドでは Debug と Release の両方の godot-cpp ライブラリを用意します。メモリが不足する場合はビルドやエクスポートのコマンドに `--jobs 4` を追加してください。端末で起動を確認するには `godot --headless --import && godot --headless --quit-after 5` を実行します。
+
+Linux でシステムトレイに最小化するには、X11 または XWayland と StatusNotifierItem 対応のパネルが必要です。閉じるときの動作をトレイへの最小化に設定して **×** を押すと、ウィンドウが非表示になります。トレイアイコンをクリックするか、エクスポートしたアプリをもう一度起動すると復元できます。
 
 ## リリース版のエクスポート
 

@@ -7,7 +7,7 @@
 - Git, Node.js (npm, npx), Python 3.11+, SCons 4+, CMake 3.25+, Ninja
 - Windows (x86-64) — Visual Studio (MSVC, Windows SDK, C++23)
 - macOS (Universal) — Xcode Command Line Tools (C++23)
-- Linux (x86-64，實驗性支援) — 支援 C++23 的 GCC，含靜態程式庫 `libstdc++.a` 和 `libgcc.a`
+- Linux (x86-64，實驗性支援) — 支援 C++23 的 GCC，含靜態程式庫 `libstdc++.a` 和 `libgcc.a`，另需 `pkg-config`、libsystemd 和 X11 開發套件
 - Godot 4.6。請將 `GODOT_PATH` 設為編輯器執行檔的完整路徑，或讓終端機能執行 `godot`。匯出時需要安裝相同版本的匯出範本。
 
 ## 安裝 godot-cpp-guide
@@ -33,6 +33,8 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --proje
 腳本預設使用目前作業系統的平台設定。建置成功後，用 Godot 開啟 `project.godot`，等資源匯入完成後按 **F5** 執行。
 
 Linux 首次建置會同時準備 Debug 和 Release 的 godot-cpp 靜態程式庫。若記憶體不足，可在建置或匯出指令加上 `--jobs 4`。要在終端機測試啟動，可執行 `godot --headless --import && godot --headless --quit-after 5`。
+
+Linux 的「縮小至系統匣」需要 X11 或 XWayland，以及支援 StatusNotifierItem 的桌面面板。選擇此關閉動作後，按 **×** 可隱藏視窗，點選系統匣圖示或再次執行匯出的程式即可還原。
 
 ## 匯出正式版
 

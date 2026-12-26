@@ -7,7 +7,7 @@
 - Git, Node.js (npm, npx), Python 3.11+, SCons 4+, CMake 3.25+, Ninja
 - Windows (x86-64) — Visual Studio (MSVC, Windows SDK, C++23)
 - macOS (Universal) — Xcode Command Line Tools (C++23)
-- Linux (x86-64, experimental) — GCC with C++23 support and the static libraries `libstdc++.a` and `libgcc.a`
+- Linux (x86-64, experimental) — GCC with C++23 support, static `libstdc++.a` and `libgcc.a`, `pkg-config`, and development packages for libsystemd and X11
 - Godot 4.6 with matching export templates for release builds. Set `GODOT_PATH` to the editor executable or make `godot` available on PATH.
 
 ## Install godot-cpp-guide
@@ -33,6 +33,8 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --proje
 The script selects the host platform by default. After a successful build, open `project.godot` in Godot, wait for imports to finish and press **F5**.
 
 The first Linux build prepares both Debug and Release godot-cpp libraries. Add `--jobs 4` to the build or export command if memory is limited. To test startup from the terminal, run `godot --headless --import && godot --headless --quit-after 5`.
+
+On Linux, **Minimize to System Tray** requires X11 or XWayland and a desktop panel that supports StatusNotifierItem. With this close action selected, press **×** to hide the window. Click the tray icon or launch the exported application again to restore it.
 
 ## Export a release
 
