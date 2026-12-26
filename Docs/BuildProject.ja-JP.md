@@ -47,3 +47,19 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --proje
 ```sh
 python .agents/skills/godot-cpp-guide/scripts/build.py
 ```
+
+## デスクトップ向け軽量版
+
+対象 OS 上で Godot 4.6.2 エディターを用意し、リポジトリのルートから実行します。初回は公式の `4.6.2-stable` ソースと [AccessKit 0.21.2 SDK](https://github.com/godotengine/godot-accesskit-c-static/releases/tag/0.21.2) を取得します。SDK のチェックサムを確認し、アクセシビリティドライバーを静的にリンクします。指定したコミットと変更の有無を確認してから SCons でリリース用テンプレートをビルドし、既存の godot-cpp-guide でエクスポートします。エンジンのソースとインストール済みの標準テンプレートは変更しません。
+
+```sh
+python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
+```
+
+- Windows x86_64 には MSVC と Windows SDK が必要です。EXE と Release DLL を一緒に配布します。
+- macOS では Xcode が必要です。x86_64 と arm64 をビルドし、Godot の `generate_bundle=yes` で ZIP を作成します。`lipo` で両方のアーキテクチャを確認し、DMG にエクスポートします。
+- Linux x86_64 は軽量版のみの試験対応です。C++23 対応コンパイラと [Godot の Linux ビルド依存パッケージ](https://docs.godotengine.org/en/4.6/engine_details/development/compiling/compiling_for_linuxbsd.html) が必要です。実行ファイルと .so を一緒に配布します。
+
+`--template-only` では `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/` にテンプレートのみを生成します。アプリの出力先は `Export/<プラットフォーム>/<アーキテクチャ>/Release-Compact/` です。`--dry-run --platform macos` でダウンロードやビルドを行わずにコマンドを確認できます。対象は `windows`、`macos`、`linux` です。
+
+軽量版は OpenGL、`optimize=size_extra`、`lto=full` を使用し、高度な文字組み、SVG、画像デコード、GDExtension を維持します。3D、物理、ナビゲーション、GDScript、Vulkan、D3D12、Metal は含みません。メモリが不足する場合は `--jobs` を減らしてください。他の機能が必要な場合は標準版を使用してください。

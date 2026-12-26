@@ -47,3 +47,19 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --proje
 ```sh
 python .agents/skills/godot-cpp-guide/scripts/build.py
 ```
+
+## 跨平台精簡版
+
+在目標作業系統上從儲存庫根目錄執行。首次執行會下載 Godot 官方 `4.6.2-stable` 原始碼及 [AccessKit 0.21.2 SDK](https://github.com/godotengine/godot-accesskit-c-static/releases/tag/0.21.2)。腳本檢查固定的 Git 提交、工作樹與 SDK 校驗碼，再用 SCons 編譯 Release 模板並靜態連結無障礙驅動程式。請使用 Godot 4.6.2 編輯器。腳本沿用專案的 `godot-cpp-guide` 編譯 GDExtension 並匯出，不會修改引擎原始碼或替換已安裝的標準模板。
+
+```sh
+python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
+```
+
+- Windows x86_64 使用 MSVC 和 Windows SDK。發佈時保留 EXE 和同目錄的 Release DLL。
+- macOS 使用 Xcode 先後編譯 x86_64 和 arm64。Godot 會用 `generate_bundle=yes` 建立 ZIP，腳本再用 `lipo` 驗證兩個架構。匯出格式為 DMG。
+- Linux x86_64 為實驗性支援。需要支援 C++23 的編譯器和 [Godot Linux 建置相依套件](https://docs.godotengine.org/en/4.6/engine_details/development/compiling/compiling_for_linuxbsd.html)。僅在精簡版設定啟用 Linux。請一併發佈可執行檔和 .so。
+
+`--template-only` 只編譯模板。模板位於 `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/`。完整匯出位於 `Export/<平台>/<架構>/Release-Compact/`。可加上 `--dry-run --platform macos` 檢視其他平台的指令，不會下載或編譯。可選平台為 `windows`、`macos`、`linux`。
+
+精簡版使用 OpenGL、`optimize=size_extra` 和 `lto=full`，保留進階文字排版、SVG、圖片解碼與 GDExtension。未包含 3D、物理、導航、GDScript、Vulkan、D3D12 或 Metal。記憶體不足時可降低 `--jobs`。需要其他引擎功能時可使用上方標準匯出流程。

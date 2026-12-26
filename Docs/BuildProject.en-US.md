@@ -47,3 +47,19 @@ For the interactive menu, run `build.py` without arguments. Select the operation
 ```sh
 python .agents/skills/godot-cpp-guide/scripts/build.py
 ```
+
+## Compact desktop releases
+
+Run from the repository root on the target OS with the Godot 4.6.2 editor. The first run downloads the official `4.6.2-stable` sources and the [AccessKit 0.21.2 SDK](https://github.com/godotengine/godot-accesskit-c-static/releases/tag/0.21.2). The build verifies the SDK checksum and links the accessibility driver statically. The script verifies the pinned commit and clean checkout, compiles the release template with SCons and calls the existing godot-cpp-guide exporter. Engine sources and installed stock templates stay unchanged.
+
+```sh
+python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
+```
+
+- Windows x86_64 requires MSVC and the Windows SDK. Ship the EXE and release DLL together.
+- macOS requires Xcode. Godot builds x86_64 and arm64, packages both with `generate_bundle=yes` and the script verifies both slices with `lipo`. The export is a DMG.
+- Linux x86_64 is experimental and enabled only in the compact configuration. Install a C++23 compiler and the [Godot Linux build dependencies](https://docs.godotengine.org/en/4.6/engine_details/development/compiling/compiling_for_linuxbsd.html). Ship the executable and .so together.
+
+Use `--template-only` for templates in `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/`. Full exports go to `Export/<platform>/<architecture>/Release-Compact/`. Use `--dry-run --platform macos` to inspect another target without downloading or building. Targets are `windows`, `macos` and `linux`.
+
+The compact build uses OpenGL, `optimize=size_extra` and `lto=full`. It retains advanced text shaping, SVG, image decoding and GDExtension. It omits 3D, physics, navigation, GDScript, Vulkan, D3D12 and Metal. Lower `--jobs` if memory is limited. Use the standard export above for additional engine features.
