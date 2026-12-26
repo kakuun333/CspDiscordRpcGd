@@ -40,6 +40,7 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 gl_compatibility/item_buffer_size=1024
 limits/global_shader_variables/buffer_size=256
+textures/vram_compression/import_etc2_astc=true
 
 [threading]
 
