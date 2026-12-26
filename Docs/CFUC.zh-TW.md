@@ -43,7 +43,7 @@
 
 ## 原生整合與清理
 
-- `Ui/sync.py` 在開發時呼叫 CFUC 的解析工具。修改 YAML 後執行一次不帶 `--check` 的同步，將 `Source/Ui/Generated/` 下每個類別的 `.inc`、`CyanDark.h`、`Icons.inc` 和標準 SVG 一起納入版本管理。C++ 程式碼負責排版、輸入、動畫和生命週期，修改這些行為時也要檢查手寫部分。應用程式執行時不依賴 Python、Skill 或 YAML 解析器。專案建置腳本本身仍使用 Python。
+- `Scripts/cfuc_sync.py` 在開發時呼叫 CFUC 的解析工具。修改 YAML 後執行一次不帶 `--check` 的同步，將 `Source/Ui/Generated/` 下每個類別的 `.inc`、`CyanDark.h`、`Icons.inc` 和標準 SVG 一起納入版本管理。C++ 程式碼負責排版、輸入、動畫和生命週期，修改這些行為時也要檢查手寫部分。應用程式執行時不依賴 Python、Skill 或 YAML 解析器。專案建置腳本本身仍使用 Python。
 - `Source/RegisterTypes.cpp` 註冊 25 個原生類別。各類別在 `_bind_methods()` 呼叫 `BindContract()`。為避開 Godot 屬性名稱，IconButton 的 `size` 映射至 `icon_size`，Scrollbar 的 `position` 映射至 `scroll_position`，CspSettings 的 `path` 映射至 `root_path`。繼承 BaseButton 的控制項使用原生 `disabled`。
 - `Source/CspDiscordRpcGdCppMainControl.{h,cpp}` 擁有頁面、設定、RPC 和視窗狀態，將接受的值回寫給受控元件。`Source/CspDiscordRpcGdCppWorkBrowser.{h,cpp}` 透過 CspWorkDialog 將 CspWorkPicker 放進 CfucDialog 的 content 插槽，負責作品篩選、選取與 `work_chosen`。作品由 CspWorkPicker 注入 CspWorkTile。三組屬性共用類別，各有獨立資料。
 - 已移除 `Source/CspDiscordRpcGdCpp{NavigationView,NavigationViewItem,WorkItem}.{h,cpp}`、原頁面中重複的控制項組裝與樣式，以及 `Resources/Icons/{Close,Expand,Home,Maximize,Menu,Minimize,Restore,Settings}.svg`。保留品牌圖示、CSP PNG、Warning 和 Collapse。
@@ -93,7 +93,7 @@ void SettingsHost::OnRequested(bool Next)
 ## 介面語言、垂直同步與作品選擇
 
 - 使用 `TranslationServer` 和 [Resources/Translations](../Resources/Translations) 中的 `zh_TW.po`、`zh_CN.po`、`ja.po`，英文使用原始字串。首次啟動和無有效偏好時採用英文。設定頁的 `InterfaceLocale` 只影響介面，首頁的 `RichPresenceTextLanguage` 只影響 Discord 動態。
-- 目前安裝的標準 Dialog 宣告 `animations: []`。專案 `CspWorkDialog` 在開啟時以 200 ms 的 `ease_out` 淡入，並以 320 ms 的 `expressive_spatial` 將面板從 92% 放大到原尺寸。遮罩保持全視窗大小，焦點立即移入對話框。關閉時立即隱藏，減少動態效果模式跳過進場。時間、曲線和起訖值由 `Ui/sync.py` 從 YAML 解析。
+- 目前安裝的標準 Dialog 宣告 `animations: []`。專案 `CspWorkDialog` 在開啟時以 200 ms 的 `ease_out` 淡入，並以 320 ms 的 `expressive_spatial` 將面板從 92% 放大到原尺寸。遮罩保持全視窗大小，焦點立即移入對話框。關閉時立即隱藏，減少動態效果模式跳過進場。時間、曲線和起訖值由 `Scripts/cfuc_sync.py` 從 YAML 解析。
 - 首頁屬性群組與設定頁的文字欄採 `filled`，使用 `color_surface_container_highest`（`#394553`），比 `color_surface`（`#202731`）明亮。下拉選單未公開欄位樣式屬性，專案透過 `app_dropdown_field_variant` 設定原生 TextField 實例。標籤在左側的欄位採垂直置中。圖形測試檢查底色、焦點底線、進場中間值和結束狀態。
 - 作品選擇使用置中的 basic Dialog。對話框預設佔主視窗寬度 80%、高度 86%，以 420 × 440 為偏好下限，空間不足時優先保留每邊 24 px。GridView 依 168 px 最小欄寬和 16 px 間距自動調整欄數。搜尋欄和建議清單使用主題背景色 `#202731`，對話框使用 `#323D4A`。Search 可用方向鍵、Enter 或滑鼠選取建議。Escape 先收起建議，再按一次取消選擇。作品名稱搜尋保留大小寫與日文平假名、片假名正規化。
 - 專案與主視窗均指定啟用 VSync。保留低處理器模式，將每輪最短間隔改為 4 ms。圖形測試讀回 `VSYNC_ENABLED`，閒置 30 週期重繪 0 次。這項檢查無法測出實體螢幕是否仍有撕裂。
@@ -125,10 +125,10 @@ rtk proxy python3.14 -X utf8 scripts/validate_spec.py $Spec --project $Root --re
 rtk proxy python3.14 -u -X utf8 scripts/preview.py $Spec --project $Root --theme $Theme --no-open
 
 Set-Location $Ext
-rtk proxy python3.14 -X utf8 Ui/sync.py --check
+rtk proxy python3.14 -X utf8 Scripts/cfuc_sync.py --check
 ```
 
-- 已重新產生 registry，通過一致性檢查、元件庫驗證和 9 份專案規格驗證。`sync.py --check` 逐份呼叫上面的 `validate_spec.py` 解析 25 份規格。Image 沒有 stylesheet，解析時只傳 `--resolve`。另檢查類別、標頭和實作檔的唯一性、ClassDB 註冊、子元件建立位置、產生檔案及 16 份圖示。
+- 已重新產生 registry，通過一致性檢查、元件庫驗證和 9 份專案規格驗證。`cfuc_sync.py --check` 逐份呼叫上面的 `validate_spec.py` 解析 25 份規格。Image 沒有 stylesheet，解析時只傳 `--resolve`。另檢查類別、標頭和實作檔的唯一性、ClassDB 註冊、子元件建立位置、產生檔案及 16 份圖示。
 - Preview 是本機 HTTP 服務。逐份打開輸出的網址後停止該服務，才執行下一份。以 Chromium 檢視 22 份預覽，並在 Button、Switch、RadioButton、NavigationRail、ExposedDropdownMenu、CspHome 和 CspPropertyGroup 上執行滑鼠互動。比較原生視窗後調整了 YAML 的縮放及最小尺寸，並重跑預覽。Preview 的 ScrollView 使用範例內容，部分欄位固定寬度 280。原生頁面注入實際內容，沿用雙欄配置並依可用寬度展開。
 
 ```powershell
