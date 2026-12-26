@@ -7,6 +7,7 @@
 - Git, Node.js (npm, npx), Python 3.11+, SCons 4+, CMake 3.25+, Ninja
 - Windows (x86-64) — Visual Studio (MSVC, Windows SDK, C++23)
 - macOS (Universal) — Xcode Command Line Tools (C++23)
+- Linux (x86-64、試験対応) — C++23 に対応した GCC と静的ライブラリ `libstdc++.a`、`libgcc.a`
 - Godot 4.6。エディターの実行ファイルを `GODOT_PATH` に指定するか、`godot` に PATH を通してください。エクスポートには同じバージョンのエクスポートテンプレートが必要です。
 
 ## godot-cpp-guide のインストール
@@ -18,7 +19,7 @@ git submodule update --init --recursive
 npx skills install
 ```
 
-以下はプロジェクト内にインストールした場合の例です。別の場所にインストールした場合はスクリプトのパスを置き換えてください。macOS では必要に応じて `python3` を使ってください。
+以下はプロジェクト内にインストールした場合の例です。別の場所にインストールした場合はスクリプトのパスを置き換えてください。macOS と Linux では必要に応じて `python3` を使ってください。
 
 ## 設定の検証と Debug ビルド
 
@@ -31,6 +32,8 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --proje
 
 既定では実行中の OS に対応する設定が選ばれます。ビルドに成功したら Godot で `project.godot` を開き、インポートが完了したら **F5** を押します。
 
+Linux の初回ビルドでは Debug と Release の両方の godot-cpp ライブラリを用意します。メモリが不足する場合はビルドやエクスポートのコマンドに `--jobs 4` を追加してください。端末で起動を確認するには `godot --headless --import && godot --headless --quit-after 5` を実行します。
+
 ## リリース版のエクスポート
 
 Debug ビルドの完了後、対象の OS で以下を実行します。Release 版の拡張をビルドし、各 OS のプリセットでアプリをエクスポートします。
@@ -41,6 +44,7 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --proje
 
 - Windows — `Export/Windows/x86_64/Release/`
 - macOS — `Export/macOS/universal/Release/`
+- Linux — `Export/Linux/x86_64/Release/`。対象の Linux ディストリビューション上で公式エクスポートテンプレートを使ってビルドしてください。`CspDiscordRpcGd.x86_64` と `CspDiscordRpcGdCpp.linux.release.x86_64.so` は同じディレクトリに置いてください。
 
 対話メニューを使うには、引数なしで `build.py` を実行します。既定は Release 版のエクスポートです。確定する前に操作と構成を選択できます。
 
@@ -58,7 +62,7 @@ python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
 
 - Windows x86_64 には MSVC と Windows SDK が必要です。EXE と Release DLL を一緒に配布します。
 - macOS では Xcode が必要です。x86_64 と arm64 をビルドし、Godot の `generate_bundle=yes` で ZIP を作成します。`lipo` で両方のアーキテクチャを確認し、DMG にエクスポートします。
-- Linux x86_64 は軽量版のみの試験対応です。C++23 対応コンパイラと [Godot の Linux ビルド依存パッケージ](https://docs.godotengine.org/en/4.6/engine_details/development/compiling/compiling_for_linuxbsd.html) が必要です。実行ファイルと .so を一緒に配布します。
+- Linux x86_64 は試験対応です。C++23 対応コンパイラと [Godot の Linux ビルド依存パッケージ](https://docs.godotengine.org/en/4.6/engine_details/development/compiling/compiling_for_linuxbsd.html) が必要です。実行ファイルと .so を一緒に配布します。
 
 `--template-only` では `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/` にテンプレートのみを生成します。アプリの出力先は `Export/<プラットフォーム>/<アーキテクチャ>/Release-Compact/` です。`--dry-run --platform macos` でダウンロードやビルドを行わずにコマンドを確認できます。対象は `windows`、`macos`、`linux` です。
 

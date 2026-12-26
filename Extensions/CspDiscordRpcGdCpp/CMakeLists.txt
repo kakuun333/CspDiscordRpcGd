@@ -127,6 +127,14 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
         glaze::glaze
 )
 
+if(PLATFORM STREQUAL "linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # Godot can export its own libstdc++ symbols. Keep the extension's C++
+    # runtime private so streams and locales use the same allocator throughout.
+    target_link_options(${PROJECT_NAME} PRIVATE
+            -static-libstdc++ -static-libgcc "LINKER:--exclude-libs,ALL"
+    )
+endif()
+
 if(APPLE)
     target_sources(${PROJECT_NAME} PRIVATE
             Source/Platform/MacOsWindowUtils.h

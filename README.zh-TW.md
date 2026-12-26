@@ -17,11 +17,11 @@
 | --- | --- | --- |
 | Windows | x86-64 | 支援 |
 | macOS | Universal (Apple Silicon / Intel) | 支援 |
-| Linux | — | 開發中 |
+| Linux | x86-64 | 實驗性支援 |
 
 ## 從原始碼建置
 
-[Windows 與 macOS 建置步驟](./Docs/BuildProject.zh-TW.md)
+[Windows、macOS 與 Linux 建置步驟](./Docs/BuildProject.zh-TW.md)
 
 ## 功能特色
 

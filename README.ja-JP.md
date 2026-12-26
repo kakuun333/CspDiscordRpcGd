@@ -17,11 +17,11 @@
 | --- | --- | --- |
 | Windows | x86-64 | 対応 |
 | macOS | Universal (Apple Silicon / Intel) | 対応 |
-| Linux | — | 開発中 |
+| Linux | x86-64 | 試験対応 |
 
 ## ソースからのビルド
 
-[Windows と macOS のビルド手順](./Docs/BuildProject.ja-JP.md)
+[Windows、macOS、Linux のビルド手順](./Docs/BuildProject.ja-JP.md)
 
 ## 特徴
 

@@ -30,6 +30,6 @@
     "platforms": {
         "windows": {"enabled": true, "architecture": "x86_64", "exportPreset": "Windows Desktop"},
         "macos": {"enabled": true, "architecture": "universal", "exportPreset": "macOS", "macosDeploymentTarget": "10.15"},
-        "linux": {"enabled": false, "architecture": "x86_64", "exportPreset": "Linux"}
+        "linux": {"enabled": true, "architecture": "x86_64", "exportPreset": "Linux"}
     }
 }

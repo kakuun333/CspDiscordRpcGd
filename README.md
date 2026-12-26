@@ -19,11 +19,11 @@
 | --- | --- | --- |
 | Windows | x86-64 | Supported |
 | macOS | Universal (Apple Silicon / Intel) | Supported |
-| Linux | — | Work in progress |
+| Linux | x86-64 | Experimental |
 
 ## Building from source
 
-[Build instructions for Windows and macOS](./Docs/BuildProject.en-US.md)
+[Build instructions for Windows, macOS and Linux](./Docs/BuildProject.en-US.md)
 
 ## Features
 
