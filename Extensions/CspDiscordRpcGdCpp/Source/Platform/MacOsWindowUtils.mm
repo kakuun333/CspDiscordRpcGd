@@ -20,6 +20,11 @@ namespace
 
 } // namespace
 
+bool PrefersReducedMotion()
+{
+    return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion;
+}
+
 bool MinimizeActiveWindow()
 {
     @autoreleasepool
