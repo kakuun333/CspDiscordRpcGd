@@ -10,6 +10,22 @@
 - Linux (x86-64，實驗性支援) — 支援 C++23 的 GCC，含靜態程式庫 `libstdc++.a` 和 `libgcc.a`，另需 `pkg-config`、libsystemd 和 X11 開發套件
 - Godot 4.6。請將 `GODOT_PATH` 設為編輯器執行檔的完整路徑，或讓終端機能執行 `godot`。匯出時需要安裝相同版本的匯出範本。
 
+### 使用 Nix 建置 Linux 版（選用）
+
+在 NixOS 或裝有 Nix 的 Linux x86-64 系統上，請先確認 `<nixpkgs>` 提供 `godot_4_6`，再於專案根目錄執行以下指令，載入 [shell.nix](../shell.nix) 定義的建置環境。
+
+```sh
+nix-shell
+"$GODOT_PATH" --version
+```
+
+第一行會載入建置工具和 Linux 相依套件。進入 shell 後，執行第二行確認 Godot 版本為 4.6.x。請留在同一個 shell 的專案根目錄，依序完成下方的技能安裝、Debug 建置和匯出步驟。
+
+- **標準版**使用 `GODOT_PATH` 指定的啟動腳本，將相符的匯出範本連結至 `.godot/nix-data/godot/export_templates`，不會更動編輯器原有的範本。
+- **精簡版**使用 `--compact` 建置範本。建置時，`shell.nix` 提供的 SCons 會將執行時所需的程式庫搜尋路徑寫入範本。
+
+兩種版本都依賴 Nix store 中的程式庫。若要發佈給未使用 Nix 的 Linux 使用者，請在目標發行版上另行建置。
+
 ## 安裝 godot-cpp-guide
 
 在專案根目錄執行以下指令。Git 會初始化子模組，接著 `npx skills install` 會依照 [skills-lock.json](../skills-lock.json) 安裝專案使用的技能。
@@ -48,7 +64,7 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --proje
 
 - Windows — `Export/Windows/x86_64/Release/`
 - macOS — `Export/macOS/universal/Release/`
-- Linux — `Export/Linux/x86_64/Release/`。請在目標 Linux 發行版上使用官方匯出範本建置。請將 `CspDiscordRpcGd.x86_64` 與 `CspDiscordRpcGdCpp.linux.release.x86_64.so` 放在同一目錄。
+- Linux — `Export/Linux/x86_64/Release/`。未使用 Nix 時，請在目標發行版上使用官方匯出範本建置。請將 `CspDiscordRpcGd.x86_64` 與 `CspDiscordRpcGdCpp.linux.release.x86_64.so` 放在同一目錄。
 
 若想透過互動式選單操作，請直接執行 `build.py`。選單預設會匯出 Release 版，確認前可更改操作和建置組態。
 

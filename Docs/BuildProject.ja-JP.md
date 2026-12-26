@@ -10,6 +10,22 @@
 - Linux (x86-64、試験対応) — C++23 に対応した GCC と静的ライブラリ `libstdc++.a`、`libgcc.a`、`pkg-config`、libsystemd と X11 の開発パッケージ
 - Godot 4.6。エディターの実行ファイルを `GODOT_PATH` に指定するか、`godot` に PATH を通してください。エクスポートには同じバージョンのエクスポートテンプレートが必要です。
 
+### Nix を使った Linux 版のビルド（任意）
+
+x86-64 の NixOS または Nix を導入した x86-64 Linux では、まず `<nixpkgs>` に `godot_4_6` が含まれていることを確認します。リポジトリのルートで以下を実行し、[shell.nix](../shell.nix) に定義されたビルド環境を読み込みます。
+
+```sh
+nix-shell
+"$GODOT_PATH" --version
+```
+
+最初のコマンドでビルドツールと Linux の依存パッケージを読み込みます。シェルが起動したら、次のコマンドで Godot のバージョンが 4.6.x であることを確認します。引き続き同じシェルで、リポジトリのルートから以下のスキルのインストール、Debug ビルド、エクスポートを行ってください。
+
+- **標準版**では、`GODOT_PATH` が指す起動スクリプトが、対応するエクスポートテンプレートへのリンクを `.godot/nix-data/godot/export_templates` に作成します。エディターの既存のテンプレートは変更しません。
+- **軽量版**では、`--compact` を指定してテンプレートをビルドします。`shell.nix` の SCons ラッパーが実行時のライブラリ検索パスをテンプレートに埋め込みます。
+
+どちらの出力も Nix ストア内のライブラリに依存します。Nix を使用しない Linux 環境に配布する場合は、対象のディストリビューション上で別途ビルドしてください。
+
 ## godot-cpp-guide のインストール
 
 リポジトリのルートで以下を実行します。Git でサブモジュールを初期化し、`npx skills install` で [skills-lock.json](../skills-lock.json) に記録されたスキルを復元します。
@@ -48,7 +64,7 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --proje
 
 - Windows — `Export/Windows/x86_64/Release/`
 - macOS — `Export/macOS/universal/Release/`
-- Linux — `Export/Linux/x86_64/Release/`。対象の Linux ディストリビューション上で公式エクスポートテンプレートを使ってビルドしてください。`CspDiscordRpcGd.x86_64` と `CspDiscordRpcGdCpp.linux.release.x86_64.so` は同じディレクトリに置いてください。
+- Linux — `Export/Linux/x86_64/Release/`。Nix を使わない場合は、対象のディストリビューション上で公式エクスポートテンプレートを使ってビルドしてください。`CspDiscordRpcGd.x86_64` と `CspDiscordRpcGdCpp.linux.release.x86_64.so` は同じディレクトリに置いてください。
 
 対話メニューを使うには、引数なしで `build.py` を実行します。既定は Release 版のエクスポートです。確定する前に操作と構成を選択できます。
 

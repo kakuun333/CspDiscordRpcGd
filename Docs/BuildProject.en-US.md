@@ -10,6 +10,22 @@
 - Linux (x86-64, experimental) — GCC with C++23 support, static `libstdc++.a` and `libgcc.a`, `pkg-config`, and development packages for libsystemd and X11
 - Godot 4.6 with matching export templates for release builds. Set `GODOT_PATH` to the editor executable or make `godot` available on PATH.
 
+### Build for Linux with Nix (optional)
+
+On x86-64 Linux with Nix installed, including NixOS, make sure `<nixpkgs>` provides `godot_4_6`. Run the following commands from the repository root to load the build environment defined in [shell.nix](../shell.nix).
+
+```sh
+nix-shell
+"$GODOT_PATH" --version
+```
+
+The first command loads the build tools and Linux dependencies. Once the shell opens, run the second command to check that Godot reports 4.6.x. Stay in the repository root in this shell for the skill installation, Debug build and export steps below.
+
+- **Standard** exports use the wrapper set by `GODOT_PATH`. It links the matching export templates at `.godot/nix-data/godot/export_templates` and leaves your editor’s templates unchanged.
+- **Compact** exports build a template with `--compact`. The SCons wrapper in `shell.nix` embeds the runtime library search paths in the template.
+
+Both exports depend on libraries in the Nix store. For Linux systems without Nix, build separately on the target distribution.
+
 ## Install godot-cpp-guide
 
 Run these commands from the repository root. Git initializes the submodules and `npx skills install` restores the skills listed in [skills-lock.json](../skills-lock.json).
@@ -48,7 +64,7 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --proje
 
 - Windows — `Export/Windows/x86_64/Release/`
 - macOS — `Export/macOS/universal/Release/`
-- Linux — `Export/Linux/x86_64/Release/`. Build on the target Linux distribution with the official export templates. Keep `CspDiscordRpcGd.x86_64` and `CspDiscordRpcGdCpp.linux.release.x86_64.so` together.
+- Linux — `Export/Linux/x86_64/Release/`. When building without Nix, use the official export templates on the target distribution. Keep `CspDiscordRpcGd.x86_64` and `CspDiscordRpcGdCpp.linux.release.x86_64.so` together.
 
 For the interactive menu, run `build.py` without arguments. Select the operation and configuration before confirming. The default is a Release export.
 
