@@ -468,7 +468,7 @@ void SetWindowVisibility(godot::Window* Window, const bool bVisible)
     }
 
     const std::string PropertySettingsJson((std::istreambuf_iterator<char>(PropertySettingsStream)), std::istreambuf_iterator<char>());
-    return godot::String(PropertySettingsJson.c_str());
+    return godot::String::utf8(PropertySettingsJson.data(), static_cast<int64_t>(PropertySettingsJson.size()));
 }
 
 void WritePropertySettingsJson(const godot::String& PropertySettingsJson)
