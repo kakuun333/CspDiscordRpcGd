@@ -62,4 +62,6 @@ python Extensions/CspDiscordRpcGdCpp/Scripts/build_compact.py --jobs 8
 
 `--template-only` では `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/` にテンプレートのみを生成します。アプリの出力先は `Export/<プラットフォーム>/<アーキテクチャ>/Release-Compact/` です。`--dry-run --platform macos` でダウンロードやビルドを行わずにコマンドを確認できます。対象は `windows`、`macos`、`linux` です。
 
+アプリをエクスポートすると、Godot のコンソールランチャーも生成されます。Windows の `CspDiscordRpcGd.console.exe` と Linux の `CspDiscordRpcGd.sh` は実行ファイルと同じ場所にあります。macOS の `CspDiscordRpcGd.command` は DMG 内にあり、コピーする場合は `.app` と同じフォルダーに置いてください。ランチャーを実行すると、ターミナルでアプリの出力を確認できます。
+
 軽量版は OpenGL、`optimize=size_extra`、`lto=full` を使用し、高度な文字組み、SVG、画像デコード、GDExtension を維持します。3D、物理、ナビゲーション、GDScript、Vulkan、D3D12、Metal は含みません。メモリが不足する場合は `--jobs` を減らしてください。他の機能が必要な場合は標準版を使用してください。
