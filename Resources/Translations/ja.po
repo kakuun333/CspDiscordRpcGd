@@ -1,0 +1,194 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Home"
+msgstr "ホーム"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Interface Language"
+msgstr "表示言語"
+
+msgid "Collapse navigation"
+msgstr "ナビゲーションを折りたたむ"
+
+msgid "Expand navigation"
+msgstr "ナビゲーションを展開"
+
+msgid "Minimize"
+msgstr "最小化"
+
+msgid "Toggle maximize"
+msgstr "最大化と元のサイズを切り替え"
+
+msgid "Maximize"
+msgstr "最大化"
+
+msgid "Restore"
+msgstr "元のサイズに戻す"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Show"
+msgstr "表示"
+
+msgid "Exit"
+msgstr "終了"
+
+msgid "Update Presence"
+msgstr "アクティビティの更新"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "CSP Icon"
+msgstr "CSP アイコン"
+
+msgid "Original"
+msgstr "オリジナル"
+
+msgid "Version 5.0"
+msgstr "バージョン 5.0"
+
+msgid "Rich Presence Text Language"
+msgstr "Rich Presence の表示言語"
+
+msgid "Choose CSP Work"
+msgstr "CSP 作品を選択"
+
+msgid "Browse"
+msgstr "参照"
+
+msgid "Small Image"
+msgstr "小さい画像"
+
+msgid "Small Image Key"
+msgstr "小さい画像のキー"
+
+msgid "Small Image Text"
+msgstr "小さい画像の説明"
+
+msgid "Drawing something"
+msgstr "お絵描き中"
+
+msgid "Collapse"
+msgstr "折りたたむ"
+
+msgid "Expand"
+msgstr "展開"
+
+msgid "Expanded"
+msgstr "展開中"
+
+msgid "Collapsed"
+msgstr "折りたたみ中"
+
+msgid "Button 1"
+msgstr "ボタン 1"
+
+msgid "Button 2"
+msgstr "ボタン 2"
+
+msgid "Button1 Label"
+msgstr "ボタン 1 のラベル"
+
+msgid "Button2 Label"
+msgstr "ボタン 2 のラベル"
+
+msgid "Button1 URL"
+msgstr "ボタン 1 の URL"
+
+msgid "Button2 URL"
+msgstr "ボタン 2 の URL"
+
+msgid "My Instagram"
+msgstr "自分の Instagram"
+
+msgid "My X"
+msgstr "自分の X"
+
+msgid "Discord may not show activity buttons on your own profile.\nIt might be worth checking from another account to confirm whether they're visible."
+msgstr "自分のプロフィールには Discord のアクティビティボタンが表示されない場合があります。\n別のアカウントから表示を確認してください。"
+
+msgid "CLIPStudioCommon Root Path"
+msgstr "CLIPStudioCommon のルートパス"
+
+msgid "No CLIPStudioCommon folder detected"
+msgstr "CLIPStudioCommon フォルダーが見つかりません"
+
+msgid "Optional. Set this if you moved the CLIPStudioCommon folder away from the default CELSYS locations."
+msgstr "任意。CLIPStudioCommon を既定の CELSYS フォルダーから移動した場合は、移動先を指定してください。"
+
+msgid "Detected path: %s"
+msgstr "検出したパス：%s"
+
+msgid "Window Close Action"
+msgstr "ウィンドウを閉じたとき"
+
+msgid "Minimize to System Tray"
+msgstr "タスクトレイに格納"
+
+msgid "Search work name"
+msgstr "作品名を検索"
+
+msgid "Clear search"
+msgstr "検索をクリア"
+
+msgid "Search suggestions"
+msgstr "検索候補"
+
+msgid "No results"
+msgstr "該当する候補はありません"
+
+msgid "No works match the current search."
+msgstr "条件に一致する作品がありません。"
+
+msgid "CSP works"
+msgstr "CSP 作品"
+
+msgid "Untitled Work"
+msgstr "無題の作品"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Choose"
+msgstr "選択"
+
+msgid "Selected CSP work: %s"
+msgstr "選択した CSP 作品：%s"
+
+msgid "No CSP work files were found under the CELSYS folders."
+msgstr "CELSYS フォルダー内に CSP 作品が見つかりません。"
+
+msgid "No CSP work files were found. Check the CLIPStudioCommon Root Path setting."
+msgstr "CSP 作品が見つかりません。CLIPStudioCommon のルートパスを確認してください。"
+
+msgid "Window minimized to the system tray."
+msgstr "ウィンドウをタスクトレイに格納しました。"
+
+msgid "Status indicator is unavailable, so the window was minimized instead."
+msgstr "タスクトレイにアイコンを表示できないため、ウィンドウを最小化しました。"
+
+msgid "Window restored from the system tray."
+msgstr "タスクトレイからウィンドウを復元しました。"
+
+msgid "Failed to initialize Discord RPC."
+msgstr "Discord RPC の初期化に失敗しました。"
+
+msgid "Discord RPC enabled. Press Update Presence to send the latest values."
+msgstr "Discord RPC が有効になりました。「更新」を押すと最新のアクティビティが送信されます。"
+
+msgid "Discord RPC is disabled."
+msgstr "Discord RPC は無効です。"
+
+msgid "Please enable Discord RPC first."
+msgstr "先に Discord RPC を有効にしてください。"
+
+msgid "Presence update sent. Discord must be running locally for it to appear."
+msgstr "アクティビティの更新を送信しました。表示するには、この端末で Discord を起動してください。"

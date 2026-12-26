@@ -29,6 +29,11 @@ window/size/viewport_height=720
 window/stretch/aspect="ignore"
 window/vsync/vsync_mode=1
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://Resources/Translations/zh_TW.po", "res://Resources/Translations/zh_CN.po", "res://Resources/Translations/ja.po")
+locale/fallback="en"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

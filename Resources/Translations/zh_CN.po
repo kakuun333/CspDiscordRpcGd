@@ -1,0 +1,194 @@
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Home"
+msgstr "首页"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Interface Language"
+msgstr "界面语言"
+
+msgid "Collapse navigation"
+msgstr "收起导航栏"
+
+msgid "Expand navigation"
+msgstr "展开导航栏"
+
+msgid "Minimize"
+msgstr "最小化"
+
+msgid "Toggle maximize"
+msgstr "最大化或还原"
+
+msgid "Maximize"
+msgstr "最大化"
+
+msgid "Restore"
+msgstr "还原"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Show"
+msgstr "显示"
+
+msgid "Exit"
+msgstr "退出"
+
+msgid "Update Presence"
+msgstr "更新动态"
+
+msgid "Update"
+msgstr "更新"
+
+msgid "CSP Icon"
+msgstr "CSP 图标"
+
+msgid "Original"
+msgstr "原版"
+
+msgid "Version 5.0"
+msgstr "5.0 版"
+
+msgid "Rich Presence Text Language"
+msgstr "Rich Presence 文本语言"
+
+msgid "Choose CSP Work"
+msgstr "选择 CSP 作品"
+
+msgid "Browse"
+msgstr "浏览"
+
+msgid "Small Image"
+msgstr "小图标"
+
+msgid "Small Image Key"
+msgstr "小图标 Key"
+
+msgid "Small Image Text"
+msgstr "小图标提示文字"
+
+msgid "Drawing something"
+msgstr "正在画画"
+
+msgid "Collapse"
+msgstr "收起"
+
+msgid "Expand"
+msgstr "展开"
+
+msgid "Expanded"
+msgstr "已展开"
+
+msgid "Collapsed"
+msgstr "已收起"
+
+msgid "Button 1"
+msgstr "按钮 1"
+
+msgid "Button 2"
+msgstr "按钮 2"
+
+msgid "Button1 Label"
+msgstr "按钮 1 文本"
+
+msgid "Button2 Label"
+msgstr "按钮 2 文本"
+
+msgid "Button1 URL"
+msgstr "按钮 1 网址"
+
+msgid "Button2 URL"
+msgstr "按钮 2 网址"
+
+msgid "My Instagram"
+msgstr "我的 Instagram"
+
+msgid "My X"
+msgstr "我的 X"
+
+msgid "Discord may not show activity buttons on your own profile.\nIt might be worth checking from another account to confirm whether they're visible."
+msgstr "Discord 可能不会在你自己的个人资料中显示动态按钮。\n可使用其他账号确认按钮是否显示。"
+
+msgid "CLIPStudioCommon Root Path"
+msgstr "CLIPStudioCommon 根目录"
+
+msgid "No CLIPStudioCommon folder detected"
+msgstr "未找到 CLIPStudioCommon 文件夹"
+
+msgid "Optional. Set this if you moved the CLIPStudioCommon folder away from the default CELSYS locations."
+msgstr "选填。如果已将 CLIPStudioCommon 移出默认的 CELSYS 文件夹，请在此指定新位置。"
+
+msgid "Detected path: %s"
+msgstr "检测到的路径：%s"
+
+msgid "Window Close Action"
+msgstr "关闭窗口时"
+
+msgid "Minimize to System Tray"
+msgstr "最小化到系统托盘"
+
+msgid "Search work name"
+msgstr "搜索作品名称"
+
+msgid "Clear search"
+msgstr "清空搜索"
+
+msgid "Search suggestions"
+msgstr "搜索建议"
+
+msgid "No results"
+msgstr "未找到结果"
+
+msgid "No works match the current search."
+msgstr "未找到符合条件的作品。"
+
+msgid "CSP works"
+msgstr "CSP 作品"
+
+msgid "Untitled Work"
+msgstr "未命名作品"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Choose"
+msgstr "选择"
+
+msgid "Selected CSP work: %s"
+msgstr "已选择 CSP 作品：%s"
+
+msgid "No CSP work files were found under the CELSYS folders."
+msgstr "在 CELSYS 文件夹中未找到 CSP 作品。"
+
+msgid "No CSP work files were found. Check the CLIPStudioCommon Root Path setting."
+msgstr "未找到 CSP 作品。请检查 CLIPStudioCommon 根目录设置。"
+
+msgid "Window minimized to the system tray."
+msgstr "窗口已最小化到系统托盘。"
+
+msgid "Status indicator is unavailable, so the window was minimized instead."
+msgstr "无法显示系统托盘图标，已将窗口最小化。"
+
+msgid "Window restored from the system tray."
+msgstr "已从系统托盘还原窗口。"
+
+msgid "Failed to initialize Discord RPC."
+msgstr "Discord RPC 初始化失败。"
+
+msgid "Discord RPC enabled. Press Update Presence to send the latest values."
+msgstr "已启用 Discord RPC。点击“更新”即可发送最新动态。"
+
+msgid "Discord RPC is disabled."
+msgstr "Discord RPC 已禁用。"
+
+msgid "Please enable Discord RPC first."
+msgstr "请先启用 Discord RPC。"
+
+msgid "Presence update sent. Discord must be running locally for it to appear."
+msgstr "已发送动态更新。请在本机启动 Discord 才能显示动态。"
