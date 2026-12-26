@@ -30,7 +30,11 @@
   - 總作業時間
   - 作品所使用的 CSP 版本（顯示於 Large Image Text）
 
-- 支援以下語言：
+- 可在「設定」中切換介面語言，不影響 Discord Rich Presence 的顯示語言。
+
+  <img src="https://github.com/kakuun333/CspDiscordRpcGd/raw/assets/Images/LanguageOption.png" alt="設定中的介面語言選項">
+
+- 介面和 Discord Rich Presence 文字均支援以下四種語言。
   - English
   - 日本語
   - 繁體中文

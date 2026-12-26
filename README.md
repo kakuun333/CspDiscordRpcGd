@@ -32,7 +32,11 @@
   - Total working time
   - CSP version used for the work (displayed as the Large Image Text)
 
-- Supports the following languages:
+- Switch the app’s interface language in **Settings → Interface Language** without changing the language of your Discord Rich Presence text.
+
+  <img src="https://github.com/kakuun333/CspDiscordRpcGd/raw/assets/Images/LanguageOption.png" alt="Interface language options in Settings">
+
+- Both the interface and Discord Rich Presence text support four languages.
   - English
   - Japanese
   - Traditional Chinese
