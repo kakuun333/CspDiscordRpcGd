@@ -28,8 +28,8 @@
         "export": "{exportRoot}/{platformName}/{architecture}/{configuration}"
     },
     "platforms": {
-        "windows": {"enabled": true, "architecture": "x86_64", "exportPreset": "Windows Desktop"},
-        "macos": {"enabled": true, "architecture": "universal", "exportPreset": "macOS", "macosDeploymentTarget": "10.15"},
-        "linux": {"enabled": true, "architecture": "x86_64", "exportPreset": "Linux"}
+        "windows": {"enabled": true, "architecture": "x86_64", "exportPreset": "Windows Desktop", "compactExportPreset": "Windows Desktop Compact"},
+        "macos": {"enabled": true, "architecture": "universal", "exportPreset": "macOS", "compactExportPreset": "macOS Compact", "macosDeploymentTarget": "10.15"},
+        "linux": {"enabled": true, "architecture": "x86_64", "exportPreset": "Linux", "compactExportPreset": "Linux Compact"}
     }
 }
