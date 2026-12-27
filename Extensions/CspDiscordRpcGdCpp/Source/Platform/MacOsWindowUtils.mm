@@ -7,6 +7,9 @@ namespace CspDiscordRpcGdCpp::MacOsWindowUtils
 namespace
 {
 
+// The activation policy belongs to the app. Only undo a change made by HideWindow.
+bool bRestoreDockIcon{ false };
+
 [[nodiscard]] NSWindow* GetActiveWindow()
 {
     NSWindow* ActiveWindow{ NSApp.keyWindow };
@@ -75,7 +78,20 @@ bool HideWindow(const int64_t NativeWindowHandle)
         }
 
         [Window orderOut:nil];
-        return !Window.visible;
+        if (Window.visible)
+        {
+            return false;
+        }
+
+        if (!bRestoreDockIcon && NSApp.activationPolicy == NSApplicationActivationPolicyRegular)
+        {
+            bRestoreDockIcon = [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+            if (!bRestoreDockIcon)
+            {
+                NSLog(@"Could not hide the Dock icon.");
+            }
+        }
+        return true;
     }
 }
 
@@ -87,6 +103,23 @@ bool ShowWindow(const int64_t NativeWindowHandle)
         if (Window == nil)
         {
             return false;
+        }
+
+        if (bRestoreDockIcon)
+        {
+            if ([NSApp setActivationPolicy:NSApplicationActivationPolicyRegular])
+            {
+                bRestoreDockIcon = false;
+            }
+            else
+            {
+                NSLog(@"Could not restore the Dock icon.");
+            }
+        }
+
+        if (NSApp.hidden)
+        {
+            [NSApp unhide:nil];
         }
 
         if (Window.miniaturized)
