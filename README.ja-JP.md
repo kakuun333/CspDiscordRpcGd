@@ -32,7 +32,7 @@
 
 - 「設定」でアプリの表示言語を切り替えられます。Discord Rich Presence の表示言語は変わりません。
 
-  <img src="https://github.com/kakuun333/CspDiscordRpcGd/raw/assets/Images/LanguageOption.png" alt="設定画面の表示言語の選択肢">
+  <img src="https://github.com/kakuun333/CspDiscordRpcGd/raw/assets/Images/LanguageOption.gif" alt="設定画面の表示言語の選択肢">
 
 - アプリの画面と Discord Rich Presence のテキストは、どちらも次の4言語に対応しています。
   - English
