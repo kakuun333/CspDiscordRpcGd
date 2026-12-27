@@ -238,10 +238,25 @@ func run():
     check(locale.get_node("Anchor").variant=="filled" and settings.find_child("ClipStudioCommonRootPath",true,false).variant=="filled","filled settings fields")
     var languages=["en","zh_TW","zh_CN","ja"]
     var translated=["Interface Language","介面語言","界面语言","表示言語"]
+    var ui_font=locale.get_theme_default_font()
+    var bundled=load("res://Resources/Fonts/NotoSansCJK-UI.res")
+    check(ui_font is FontVariation and ui_font.base_font==bundled,"theme uses bundled font first")
+    var glyphs=""
+    for item in locale.items:
+        glyphs+=item.label
+    for path in ProjectSettings.get_setting("internationalization/locale/translations"):
+        glyphs+="".join(load(path).get_translated_message_list())
+    var missing={}
+    for c in glyphs:
+        if c.unicode_at(0)>=32 and not bundled.has_char(c.unicode_at(0)):
+            missing[c]=true
+    check(missing.is_empty(),"menu and translation glyph coverage, missing %s" % [missing.keys()])
     for i in [1,2,3,0,1]:
         await click(locale.find_child("Toggle",true,false))
         await wait_frames(26)
-        await click(locale.find_child("Option"+str(i),true,false))
+        var option=locale.find_child("Option"+str(i),true,false)
+        check(option.get_node("Line/Caption").get_theme_font("font")==ui_font,"menu shares UI font "+languages[i])
+        await click(option)
         await wait_frames(12)
         check(settings.locale==languages[i] and app.tr("Interface Language")==translated[i],"live language "+languages[i])
         check(home.language_id=="0" and JSON.parse_string(FileAccess.get_file_as_string("res://Settings.json")).InterfaceLocale==languages[i],"independent saved language "+languages[i])

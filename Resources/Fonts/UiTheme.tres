@@ -1,0 +1,16 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://Resources/Fonts/NotoSansCJK-UI.res" id="1_ui"]
+
+[sub_resource type="SystemFont" id="SystemFont_CJK"]
+font_names = PackedStringArray("Noto Sans CJK TC", "Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans TC", "Noto Sans SC", "Noto Sans JP", "Microsoft JhengHei UI", "Microsoft YaHei UI", "Yu Gothic UI", "PingFang TC", "Hiragino Sans")
+font_weight = 500
+
+[sub_resource type="FontVariation" id="FontVariation_UI"]
+base_font = ExtResource("1_ui")
+fallbacks = Array[Font]([SubResource("SystemFont_CJK")])
+
+[resource]
+default_font = SubResource("FontVariation_UI")
+; Avoid a circular reference to the default font if no CJK system font is installed.
+SystemFont/fonts/font = ExtResource("1_ui")

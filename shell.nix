@@ -9,8 +9,19 @@ let
     fontconfig dbus systemdLibs alsa-lib libpulseaudio speechd-minimal
   ]);
   sconsWithRuntime = pkgs.writeShellScriptBin "scons" ''
+    set -eu
     if [[ " $* " == *" platform=linuxbsd "* && " $* " == *" target=template_release "* ]]; then
       set -- "$@" "linkflags=-Wl,-rpath,${runtimePath}"
+      ${pkgs.scons}/bin/scons "$@"
+
+      # The Nix editor uses system ICU. Godot looks beside the custom
+      # template for break data from the same engine source tree.
+      templates=../CompactTemplates
+      if [[ " $* " == *" module_static_gdextension_enabled=yes "* ]]; then
+        templates+=/Static
+      fi
+      install -Dm644 thirdparty/icu4c/icudt_godot.dat "$templates/icudt_godot.dat"
+      exit 0
     fi
     exec ${pkgs.scons}/bin/scons "$@"
   '';

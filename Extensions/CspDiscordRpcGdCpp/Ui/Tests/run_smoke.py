@@ -1,10 +1,11 @@
-"""Run native Windows UI integration checks in a disposable copy with RPC off."""
+"""Run native UI integration checks in a disposable copy with RPC off."""
 import argparse
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 parser = argparse.ArgumentParser()
@@ -15,11 +16,13 @@ args = parser.parse_args()
 extension = Path(__file__).resolve().parents[2]
 root = extension.parents[1]
 stage = Path(tempfile.mkdtemp(prefix="UiTest-", dir=extension / "Build"))
+library = "linux.debug.x86_64.so" if sys.platform == "linux" else "windows.debug.x86_64.dll"
 for name in ("project.godot", "icon.svg", "bin/CspDiscordRpcGdCpp.gdextension",
-             "bin/CspDiscordRpcGdCpp.windows.debug.x86_64.dll", "Resources/Scenes/MainScene.tscn"):
+             f"bin/CspDiscordRpcGdCpp.{library}", "Resources/Scenes/MainScene.tscn"):
     (stage / name).parent.mkdir(exist_ok=True, parents=True)
     shutil.copyfile(root / name, stage / name)
 shutil.copytree(root / "Resources/Translations", stage / "Resources/Translations")
+shutil.copytree(root / "Resources/Fonts", stage / "Resources/Fonts")
 (stage / ".godot").mkdir()
 (stage / ".godot/extension_list.cfg").write_text("res://bin/CspDiscordRpcGdCpp.gdextension\n")
 config = stage / "project.godot"

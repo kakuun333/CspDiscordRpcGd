@@ -31,6 +31,10 @@ window/size/borderless.linux=true
 window/stretch/aspect="ignore"
 window/vsync/vsync_mode=1
 
+[gui]
+
+theme/custom="res://Resources/Fonts/UiTheme.tres"
+
 [internationalization]
 
 locale/translations=PackedStringArray("res://Resources/Translations/zh_TW.po", "res://Resources/Translations/zh_CN.po", "res://Resources/Translations/ja.po")

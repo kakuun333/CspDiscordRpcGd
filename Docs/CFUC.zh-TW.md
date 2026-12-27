@@ -99,6 +99,18 @@ void SettingsHost::OnRequested(bool Next)
 - 專案與主視窗均指定啟用 VSync。保留低處理器模式，將每輪最短間隔改為 4 ms。圖形測試讀回 `VSYNC_ENABLED`，閒置 30 週期重繪 0 次。這項檢查無法測出實體螢幕是否仍有撕裂。
 - 重新產生並驗證 registry、9 個專案規格與完整 25 個原生元件對照。執行 Settings、PropertyGroup、WorkPicker、Search、WorkDialog 和 Dialog 預覽。Windows Debug 圖形模式 132 項、降低動態效果 115 項、一般無視窗模式 118 項，皆為 0 失敗。下方指令可重跑。測試會使用暫存設定並建立 16 個測試檔，作品搜尋仍包含系統的 CELSYS 目錄。
 
+### 介面字型
+
+[專案主題](../Resources/Fonts/UiTheme.tres)使用 [Noto Sans CJK Medium 字型子集](../Resources/Fonts/NotoSansCJK-UI.res)，保留繁中、簡中和日文的地區字形。作品名稱和輸入內容若有子集以外的字元，會優先使用已安裝的 Noto Sans CJK，並保留系統後備字型。各匯出預設都會打包 [SIL Open Font License](../Resources/Fonts/OFL.txt)。
+
+新增翻譯或選單文字後，若 UI 測試回報缺字，請從專案根目錄重新產生字型。需要 Godot 4.6、HarfBuzz 的 `hb-subset` 和 [Noto CJK Sans2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004) 的 `Sans/Variable/OTC/NotoSansCJK-VF.otf.ttc`。一般建置直接使用已產生的資源。
+
+```sh
+godot --headless --script Extensions/CspDiscordRpcGdCpp/Scripts/subset_ui_font.gd -- /path/to/NotoSansCJK-VF.otf.ttc
+```
+
+在專案的 `nix-shell` 內建置 Linux Compact 時，SCons 包裝腳本會將同一份 Godot 原始碼中的 `icudt_godot.dat` 放在範本旁。匯出時 Godot 會把這份斷詞資料打包到執行檔裡。
+
 ## Tooltip、導覽動畫與效能修正
 
 Tooltip 的文字標籤關閉單行裁切，先依寬度計算換行，再以容器最小尺寸調整背景。NavigationRail 依每個目的地的受控選取狀態，使用 400 ms spatial spring 從中心縮放指示器，同步改變填色透明度和前景色。按壓波紋裁切在膠囊內，持續 320 ms。展開比例為 p 時，標籤透明度採用 (2p − 1)²。ScrollView 在尺寸、捲動位置和可見性改變時更新，平滑捲動期間持續取樣。
