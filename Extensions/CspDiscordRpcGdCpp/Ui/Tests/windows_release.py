@@ -60,6 +60,7 @@ def check_exit(proc, folder, name):
 def exercise_activation(process, folder, config):
     callback = win.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
     user.GetWindowThreadProcessId.argtypes = [wt.HWND, win.POINTER(wt.DWORD)]
+    user.IsWindow.argtypes = [wt.HWND]
     user.IsWindowVisible.argtypes = [wt.HWND]
     user.IsIconic.argtypes = [wt.HWND]
     windows = []
@@ -78,20 +79,21 @@ def exercise_activation(process, folder, config):
     user.PostMessageW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
     assert user.PostMessageW(hwnd, 0x0010, 0, 0)  # WM_CLOSE with the tray preference enabled
     for _ in range(40):
-        if user.IsIconic(hwnd):
+        if not user.IsWindowVisible(hwnd):
             break
         time.sleep(0.05)
-    assert user.IsIconic(hwnd), "primary did not minimize"
+    assert process.poll() is None and user.IsWindow(hwnd), "primary closed instead of hiding"
+    assert not user.IsWindowVisible(hwnd), "tray window still visible on the taskbar"
     before = config.stat().st_mtime_ns, config.read_bytes()
     start = time.monotonic()
     second = launch(folder, "second", 120)
     check_exit(second, folder, "second")
     print("Second launch (ms)", round((time.monotonic() - start) * 1000))
     for _ in range(60):
-        if not user.IsIconic(hwnd):
+        if user.IsWindowVisible(hwnd) and not user.IsIconic(hwnd):
             break
         time.sleep(0.05)
-    assert process.poll() is None and not user.IsIconic(hwnd), "original window not restored"
+    assert process.poll() is None and user.IsWindowVisible(hwnd) and not user.IsIconic(hwnd), "original window not restored"
     assert before == (config.stat().st_mtime_ns, config.read_bytes()), "secondary wrote settings"
     print("PASS original process restored, settings untouched", flush=True)
 

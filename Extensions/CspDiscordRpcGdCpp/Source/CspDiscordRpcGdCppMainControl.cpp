@@ -47,6 +47,15 @@
 #include <string>
 #include <unordered_set>
 #include <vector>
+#if defined(_WIN32)
+    #define WIN32_LEAN_AND_MEAN
+    #ifndef NOMINMAX
+        #define NOMINMAX
+    #endif
+    #include <windows.h>
+    #undef ERROR
+    #undef GetMessage
+#endif
 
 namespace
 {
@@ -124,7 +133,21 @@ void SetWindowVisibility(godot::Window* Window, const bool bVisible)
         return;
     }
 
-#if defined(MACOS_ENABLED)
+#if defined(_WIN32)
+    if (auto* Server = godot::DisplayServer::get_singleton())
+    {
+        const auto Handle = reinterpret_cast<HWND>(Server->window_get_native_handle(godot::DisplayServer::WINDOW_HANDLE, Window->get_window_id()));
+        if (Handle)
+        {
+            // Minimizing leaves a taskbar button. Hide the HWND and preserve its maximized state.
+            if (bVisible)
+                ShowWindow(Handle, IsIconic(Handle) ? SW_RESTORE : SW_SHOW);
+            else
+                ShowWindow(Handle, SW_HIDE);
+            return;
+        }
+    }
+#elif defined(MACOS_ENABLED)
     if (IsMacOs())
     {
         if (godot::DisplayServer* DisplayServer = godot::DisplayServer::get_singleton())
