@@ -26,6 +26,28 @@ nix-shell
 
 どちらの出力も Nix ストア内のライブラリに依存します。Nix を使用しない Linux 環境に配布する場合は、対象のディストリビューション上で別途ビルドしてください。
 
+#### `nix-shell --run` で軽量版をエクスポートする
+
+Git サブモジュールを初期化したら、対話型の Nix シェルを開かずにリポジトリのルートから以下のコマンドを実行できます。
+
+`unknown field compactStaticExportPreset` が表示された場合は、`skills-lock.json` に従ってプロジェクトのすべてのスキルを再インストールしてください。`--force` はこれらのスキルに加えたローカルの変更を上書きします。
+
+```sh
+nix-shell --run "npx skills install --force"
+```
+
+**バージョンの自動検出（推奨）**。Nix が提供する Godot エディターのバージョンに合わせてテンプレートをビルドします。
+
+```sh
+nix-shell --run "python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --compact --platform linux --jobs 8"
+```
+
+**Godot 4.6.2 を指定する場合**。Nix が提供するエディターが `4.6.2` の場合に限り、上のコマンドの代わりに以下を使用してください。
+
+```sh
+nix-shell --run "python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --compact --godot-version 4.6.2 --platform linux --jobs 8"
+```
+
 ## godot-cpp-guide のインストール
 
 リポジトリのルートで以下を実行します。Git でサブモジュールを初期化し、`npx skills install` で [skills-lock.json](../skills-lock.json) に記録されたスキルを復元します。

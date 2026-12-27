@@ -26,6 +26,28 @@ The first command loads the build tools and Linux dependencies. Once the shell o
 
 Both exports depend on libraries in the Nix store. For Linux systems without Nix, build separately on the target distribution.
 
+#### Export Compact with `nix-shell --run`
+
+After initializing the Git submodules, run these commands from the repository root without opening an interactive Nix shell.
+
+If you see `unknown field compactStaticExportPreset`, reinstall all project skills from `skills-lock.json`. The `--force` flag overwrites local changes to these skills.
+
+```sh
+nix-shell --run "npx skills install --force"
+```
+
+**Automatic version detection (recommended)**. The script builds a template matching the Godot editor provided by Nix.
+
+```sh
+nix-shell --run "python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --compact --platform linux --jobs 8"
+```
+
+**Godot 4.6.2 only**. Use this command in place of the one above only if Nix provides exactly `4.6.2`.
+
+```sh
+nix-shell --run "python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --compact --godot-version 4.6.2 --platform linux --jobs 8"
+```
+
 ## Install godot-cpp-guide
 
 Run these commands from the repository root. Git initializes the submodules and `npx skills install` restores the skills listed in [skills-lock.json](../skills-lock.json).

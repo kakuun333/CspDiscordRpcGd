@@ -26,6 +26,28 @@ nix-shell
 
 兩種版本都依賴 Nix store 中的程式庫。若要發佈給未使用 Nix 的 Linux 使用者，請在目標發行版上另行建置。
 
+#### 直接用 `nix-shell --run` 匯出精簡版
+
+初始化 Git 子模組後，可在專案根目錄直接執行下列指令，無須先進入 `nix-shell`。
+
+若出現 `unknown field compactStaticExportPreset`，請先依照 `skills-lock.json` 重新安裝所有專案技能。`--force` 會覆寫本機對這些技能的修改。
+
+```sh
+nix-shell --run "npx skills install --force"
+```
+
+**建議自動偵測版本**。腳本會使用 Nix 提供的 Godot 編輯器版本建置相符的範本。
+
+```sh
+nix-shell --run "python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --compact --platform linux --jobs 8"
+```
+
+**指定 Godot 4.6.2**。僅在 Nix 提供的編輯器版本恰好為 `4.6.2` 時，才改用下列指令。
+
+```sh
+nix-shell --run "python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --compact --godot-version 4.6.2 --platform linux --jobs 8"
+```
+
 ## 安裝 godot-cpp-guide
 
 在專案根目錄執行以下指令。Git 會初始化子模組，接著 `npx skills install` 會依照 [skills-lock.json](../skills-lock.json) 安裝專案使用的技能。
