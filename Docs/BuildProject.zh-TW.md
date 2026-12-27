@@ -35,7 +35,7 @@ git submodule update --init --recursive
 npx skills install
 ```
 
-標準版和精簡版都需要支援 `compactExportPreset` 的 `godot-cpp-guide`。若 `build.py --help` 未列出 `--compact`，請將壓縮檔中的 `godot-cpp-guide` 資料夾解壓至 `.agents/skills/`。
+請使用支援 `compactStaticLink` 的 `godot-cpp-guide`。若驗證設定時出現未知欄位，請將新版 `godot-cpp-guide` 資料夾解壓至 `.agents/skills/`。
 
 以下範例使用專案內的安裝路徑。若安裝位置不同，請替換腳本路徑。macOS 和 Linux 可依環境將 `python` 改為 `python3`。
 
@@ -86,14 +86,14 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --list-godot-versions
 python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --template-only --godot-version 4.7.2
 ```
 
-- Windows x86_64 使用 MSVC 和 Windows SDK。發佈時保留 EXE 和同目錄的 Release DLL。
+- Windows x86_64 使用 MSVC 和 Windows SDK。匯出主程式 `CspDiscordRpcGd.exe` 和終端機啟動器 `CspDiscordRpcGd.console.exe`。
 - macOS 使用 Xcode 先後編譯 x86_64 和 arm64。Godot 會用 `generate_bundle=yes` 建立 ZIP，腳本再用 `lipo` 驗證兩個架構。匯出格式為 DMG。
-- Linux x86_64 為實驗性支援。需要支援 C++23 的編譯器和 [Godot Linux 建置相依套件](https://docs.godotengine.org/en/4.6/engine_details/development/compiling/compiling_for_linuxbsd.html)。請一併發佈可執行檔和 .so。
+- Linux x86_64 為實驗性支援。需要支援 C++23 的編譯器和 [Godot Linux 建置相依套件](https://docs.godotengine.org/en/4.6/engine_details/development/compiling/compiling_for_linuxbsd.html)。匯出主程式 `CspDiscordRpcGd.x86_64` 和終端機啟動器 `CspDiscordRpcGd.sh`。系統仍需安裝 libsystemd 和 X11。
 
 `--template-only` 只編譯模板。模板位於 `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/`。完整匯出位於 `Export/<平台>/<架構>/Release-Compact/`。可加上 `--dry-run --platform macos` 檢視其他平台的指令，不會下載或編譯。可選平台為 `windows`、`macos`、`linux`。
 
 預演不會執行編輯器或查詢網路，請加上 `--godot-version 4.7.2` 查看指定版本的編譯參數。
 
-完整匯出會一併產生 Godot 主控台啟動器。Windows 的 `CspDiscordRpcGd.console.exe` 和 Linux 的 `CspDiscordRpcGd.sh` 位於主程式旁。macOS 的 `CspDiscordRpcGd.command` 位於 DMG 內，複製時請與 `.app` 放在同一目錄。執行啟動器即可在終端機查看程式輸出。
+Windows 和 Linux 預設在 `godot-cpp.build.json` 啟用 `platforms.<id>.compactStaticLink`。完整的精簡版匯出會將擴充功能靜態連結至 `CompactTemplates/Static/` 下的模板，並嵌入 PCK。主程式可獨立執行。若要查看終端機輸出，請將啟動器與主程式放在同一目錄，並執行啟動器。將 `compactStaticLink` 改為 `false` 即可恢復使用獨立的動態函式庫。標準版、Debug 和 `--template-only` 流程維持不變。macOS 的 DMG 仍包含 `.app` 和 `.command` 啟動器。
 
 精簡版使用 OpenGL、`optimize=size_extra`（較舊版本使用 `size`） 和 `lto=full`，保留進階文字排版、SVG、圖片解碼與 GDExtension。支援停用 2D 物理和導航的版本會關閉這些功能。未包含 3D、GDScript、Vulkan、D3D12 或 Metal。記憶體不足時可降低 `--jobs`。需要其他引擎功能時可使用上方標準匯出流程。

@@ -35,7 +35,7 @@ git submodule update --init --recursive
 npx skills install
 ```
 
-標準版と軽量版のどちらにも `compactExportPreset` に対応する `godot-cpp-guide` が必要です。`build.py --help` に `--compact` が表示されない場合は、新版のスキルフォルダーを `.agents/skills/` に展開してください。
+`compactStaticLink` に対応する `godot-cpp-guide` を使用してください。設定の検証で不明なフィールドが報告された場合は、新しい `godot-cpp-guide` フォルダーを `.agents/skills/` に展開してください。
 
 以下はプロジェクト内にインストールした場合の例です。別の場所にインストールした場合はスクリプトのパスを置き換えてください。macOS と Linux では必要に応じて `python3` を使ってください。
 
@@ -86,14 +86,14 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --list-godot-versions
 python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --template-only --godot-version 4.7.2
 ```
 
-- Windows x86_64 には MSVC と Windows SDK が必要です。EXE と Release DLL を一緒に配布します。
+- Windows x86_64 には MSVC と Windows SDK が必要です。実行ファイル `CspDiscordRpcGd.exe` とコンソールランチャー `CspDiscordRpcGd.console.exe` が出力されます。
 - macOS では Xcode が必要です。x86_64 と arm64 をビルドし、Godot の `generate_bundle=yes` で ZIP を作成します。`lipo` で両方のアーキテクチャを確認し、DMG にエクスポートします。
-- Linux x86_64 は試験対応です。C++23 対応コンパイラと [Godot の Linux ビルド依存パッケージ](https://docs.godotengine.org/en/4.6/engine_details/development/compiling/compiling_for_linuxbsd.html) が必要です。実行ファイルと .so を一緒に配布します。
+- Linux x86_64 は試験対応です。C++23 対応コンパイラと [Godot の Linux ビルド依存パッケージ](https://docs.godotengine.org/en/4.6/engine_details/development/compiling/compiling_for_linuxbsd.html) が必要です。実行ファイル `CspDiscordRpcGd.x86_64` とコンソールランチャー `CspDiscordRpcGd.sh` が出力されます。実行環境には引き続き libsystemd と X11 が必要です。
 
 `--template-only` では `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/` にテンプレートのみを生成します。アプリの出力先は `Export/<プラットフォーム>/<アーキテクチャ>/Release-Compact/` です。`--dry-run --platform macos` でダウンロードやビルドを行わずにコマンドを確認できます。対象は `windows`、`macos`、`linux` です。
 
 ドライランではエディターを実行せず、ネットワークにも接続しません。バージョン別のビルド引数を確認するには `--godot-version 4.7.2` を追加します。
 
-アプリをエクスポートすると、Godot のコンソールランチャーも生成されます。Windows の `CspDiscordRpcGd.console.exe` と Linux の `CspDiscordRpcGd.sh` は実行ファイルと同じ場所にあります。macOS の `CspDiscordRpcGd.command` は DMG 内にあり、コピーする場合は `.app` と同じフォルダーに置いてください。ランチャーを実行すると、ターミナルでアプリの出力を確認できます。
+Windows と Linux では `godot-cpp.build.json` の `platforms.<id>.compactStaticLink` が有効です。軽量版のエクスポートでは、拡張機能を `CompactTemplates/Static/` 内のテンプレートに静的リンクし、PCK を埋め込みます。実行ファイルは単独で起動できます。ターミナルで出力を確認するには、ランチャーを実行ファイルと同じフォルダーに置いて起動してください。`compactStaticLink` を `false` に戻すと、拡張機能の共有ライブラリを使用します。標準版、Debug、`--template-only` の手順は変わりません。macOS の DMG には引き続き `.app` と `.command` ランチャーが含まれます。
 
 軽量版は OpenGL、`optimize=size_extra`（旧版では `size`）、`lto=full` を使用し、高度な文字組み、SVG、画像デコード、GDExtension を維持します。対応するバージョンでは 2D 物理とナビゲーションを無効にします。3D、GDScript、Vulkan、D3D12、Metal は含みません。メモリが不足する場合は `--jobs` を減らしてください。他の機能が必要な場合は標準版を使用してください。

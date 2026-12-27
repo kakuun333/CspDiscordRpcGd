@@ -50,7 +50,7 @@ function(generate_embedded_svg_header out_header)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SVG_FILES})
     endif()
 
-    set(generated_svg_header "${SVG_OUTPUT_DIR}/${SVG_HEADER_NAME}")
+    set(generated_svg_header "${SVG_OUTPUT_DIR}/${SVG_HEADER_NAME}.tmp")
     file(MAKE_DIRECTORY "${SVG_OUTPUT_DIR}")
     file(WRITE "${generated_svg_header}" "#pragma once\n\nnamespace ${SVG_NAMESPACE}\n{\n")
 
@@ -64,5 +64,9 @@ function(generate_embedded_svg_header out_header)
 
     file(APPEND "${generated_svg_header}" "} // namespace ${SVG_NAMESPACE}\n")
 
-    set(${out_header} "${generated_svg_header}" PARENT_SCOPE)
+    # Preserve timestamps on unchanged headers to avoid a full Compact engine relink.
+    set(header "${SVG_OUTPUT_DIR}/${SVG_HEADER_NAME}")
+    file(COPY_FILE "${generated_svg_header}" "${header}" ONLY_IF_DIFFERENT)
+    file(REMOVE "${generated_svg_header}")
+    set(${out_header} "${header}" PARENT_SCOPE)
 endfunction()

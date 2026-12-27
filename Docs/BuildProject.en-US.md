@@ -35,7 +35,7 @@ git submodule update --init --recursive
 npx skills install
 ```
 
-Both standard and compact builds require a version of `godot-cpp-guide` that supports `compactExportPreset`. If `build.py --help` does not list `--compact`, extract the updated skill folder into `.agents/skills/`.
+Use a version of `godot-cpp-guide` that recognizes `compactStaticLink`. If configuration validation reports an unknown field, extract the updated `godot-cpp-guide` folder into `.agents/skills/`.
 
 The examples use the project-local installation. If you installed the skill elsewhere, substitute its actual path. On macOS and Linux, use `python3` if needed.
 
@@ -86,14 +86,14 @@ python .agents/skills/godot-cpp-guide/scripts/build.py --list-godot-versions
 python .agents/skills/godot-cpp-guide/scripts/build.py --non-interactive --template-only --godot-version 4.7.2
 ```
 
-- Windows x86_64 requires MSVC and the Windows SDK. Ship the EXE and release DLL together.
+- Windows x86_64 requires MSVC and the Windows SDK. Ship `CspDiscordRpcGd.exe` with the `CspDiscordRpcGd.console.exe` terminal launcher.
 - macOS requires Xcode. Godot builds x86_64 and arm64, packages both with `generate_bundle=yes` and the script verifies both slices with `lipo`. The export is a DMG.
-- Linux x86_64 is experimental. Install a C++23 compiler and the [Godot Linux build dependencies](https://docs.godotengine.org/en/4.6/engine_details/development/compiling/compiling_for_linuxbsd.html). Ship the executable and .so together.
+- Linux x86_64 is experimental. Install a C++23 compiler and the [Godot Linux build dependencies](https://docs.godotengine.org/en/4.6/engine_details/development/compiling/compiling_for_linuxbsd.html). Ship `CspDiscordRpcGd.x86_64` with the `CspDiscordRpcGd.sh` terminal launcher. The system still needs libsystemd and X11.
 
 Use `--template-only` for templates in `Extensions/CspDiscordRpcGdCpp/Build/CompactTemplates/`. Full exports go to `Export/<platform>/<architecture>/Release-Compact/`. Use `--dry-run --platform macos` to inspect another target without downloading or building. Targets are `windows`, `macos` and `linux`.
 
 Dry runs do not probe the editor or use the network. Add `--godot-version 4.7.2` to preview version-specific compiler options.
 
-A full export includes a Godot console launcher. Windows places `CspDiscordRpcGd.console.exe` and Linux places `CspDiscordRpcGd.sh` beside the executable. On macOS, the DMG contains `CspDiscordRpcGd.command`. Keep it next to the `.app` when copying it. Run the launcher to see application output in a terminal.
+Windows and Linux enable `platforms.<id>.compactStaticLink` in `godot-cpp.build.json`. A full Compact export links the extension into a template under `CompactTemplates/Static/` and embeds the PCK. The main executable runs on its own. Keep the launcher beside it to view terminal output. Set `compactStaticLink` to `false` to use a separate extension library. Standard exports, Debug builds and `--template-only` are unchanged. The macOS DMG still includes the `.app` and its `.command` launcher.
 
 The compact build uses OpenGL, `optimize=size_extra` (`size` on older releases) and `lto=full`. It retains advanced text shaping, SVG, image decoding and GDExtension. It disables 2D physics and navigation when supported and omits 3D, GDScript, Vulkan, D3D12 and Metal. Lower `--jobs` if memory is limited. Use the standard export above for additional engine features.

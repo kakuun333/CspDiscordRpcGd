@@ -81,10 +81,17 @@ add_subdirectory("${FMT_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/Dependencies/fmt")
 add_subdirectory("${GLAZE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/Dependencies/glaze")
 add_subdirectory("${DISCORD_PRESENCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/Dependencies/discord-presence")
 
-# Create a Dynamic Link Library Target
-# Note: Godot requires GDExtension to be either a MODULE or SHARED library.
+option(GODOT_COMPACT_STATIC "Link the extension into the Compact export template" OFF)
+if(GODOT_COMPACT_STATIC)
+    if(NOT PLATFORM MATCHES "^(windows|linux)$")
+        message(FATAL_ERROR "Compact static linking supports Windows and Linux only")
+    endif()
+    set(extension_type STATIC)
+else()
+    set(extension_type SHARED)
+endif()
 file(GLOB_RECURSE UI_SOURCES CONFIGURE_DEPENDS "Source/Ui/*.cpp" "Source/Ui/*.h")
-add_library(${PROJECT_NAME} SHARED
+add_library(${PROJECT_NAME} ${extension_type}
         ${UI_SOURCES}
         Source/RegisterTypes.cpp
         Source/Platform/SingleInstance.cpp
@@ -134,7 +141,17 @@ if(PLATFORM STREQUAL "linux")
     target_link_libraries(${PROJECT_NAME} PRIVATE PkgConfig::LINUX_TRAY)
 endif()
 
-if(PLATFORM STREQUAL "linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+if(GODOT_COMPACT_STATIC)
+    # Godot loads the extension through its initialization function at scene startup.
+    set(module_dir "${CMAKE_CURRENT_BINARY_DIR}/CompactModules/static_gdextension")
+    foreach(file IN ITEMS config.py SCsub register_types.h register_types.cpp)
+        configure_file("CompactModule/${file}" "${module_dir}/${file}" COPYONLY)
+    endforeach()
+    # Static archives do not carry their transitive link inputs to SCons.
+    file(GENERATE OUTPUT "${module_dir}/libraries.txt"
+        CONTENT "$<TARGET_FILE:${PROJECT_NAME}>\n$<TARGET_FILE:discord-rpc>\n$<TARGET_FILE:fmt>\n${GODOT_CPP_LIB_RELEASE}\n"
+        CONDITION "$<CONFIG:Release>")
+elseif(PLATFORM STREQUAL "linux" AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     # Godot can export its own libstdc++ symbols. Keep the extension's C++
     # runtime private so streams and locales use the same allocator throughout.
     target_link_options(${PROJECT_NAME} PRIVATE

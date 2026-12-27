@@ -28,8 +28,18 @@
         "export": "{exportRoot}/{platformName}/{architecture}/{configuration}"
     },
     "platforms": {
-        "windows": {"enabled": true, "architecture": "x86_64", "exportPreset": "Windows Desktop", "compactExportPreset": "Windows Desktop Compact"},
-        "macos": {"enabled": true, "architecture": "universal", "exportPreset": "macOS", "compactExportPreset": "macOS Compact", "macosDeploymentTarget": "10.15"},
-        "linux": {"enabled": true, "architecture": "x86_64", "exportPreset": "Linux", "compactExportPreset": "Linux Compact"}
+        "windows": {
+            "enabled": true, "architecture": "x86_64", "exportPreset": "Windows Desktop",
+            "compactExportPreset": "Windows Desktop Compact",
+            "compactStaticExportPreset": "Windows Desktop Compact Static",
+            "compactStaticLink": true
+        },
+        "macos": {"enabled": true, "architecture": "universal", "exportPreset": "macOS", "compactExportPreset": "macOS Compact", "compactStaticLink": false, "macosDeploymentTarget": "10.15"},
+        "linux": {
+            "enabled": true, "architecture": "x86_64", "exportPreset": "Linux",
+            "compactExportPreset": "Linux Compact",
+            "compactStaticExportPreset": "Linux Compact Static",
+            "compactStaticLink": true
+        }
     }
 }

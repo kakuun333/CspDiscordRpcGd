@@ -149,7 +149,7 @@ function(set_gdextension_output target)
                     "$<TARGET_FILE:${target}>"
                     "${output_directory}/$<TARGET_FILE_NAME:${target}>"
     )
-    if(OUTPUT_PROJECT_BIN_DIR)
+    if(OUTPUT_PROJECT_BIN_DIR AND NOT GODOT_COMPACT_STATIC)
         cmake_path(CONVERT "${OUTPUT_PROJECT_BIN_DIR}" TO_CMAKE_PATH_LIST project_bin_directory NORMALIZE)
         list(APPEND deploy_commands
                 COMMAND "${CMAKE_COMMAND}" -E make_directory "${project_bin_directory}"

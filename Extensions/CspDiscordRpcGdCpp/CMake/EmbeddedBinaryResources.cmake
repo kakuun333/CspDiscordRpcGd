@@ -55,7 +55,7 @@ function(generate_embedded_binary_header out_header)
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${BINARY_FILES})
     endif()
 
-    set(generated_binary_header "${BINARY_OUTPUT_DIR}/${BINARY_HEADER_NAME}")
+    set(generated_binary_header "${BINARY_OUTPUT_DIR}/${BINARY_HEADER_NAME}.tmp")
     file(MAKE_DIRECTORY "${BINARY_OUTPUT_DIR}")
     file(WRITE "${generated_binary_header}" "#pragma once\n\n#include <cstdint>\n\nnamespace ${BINARY_NAMESPACE}\n{\n")
 
@@ -66,5 +66,9 @@ function(generate_embedded_binary_header out_header)
 
     file(APPEND "${generated_binary_header}" "} // namespace ${BINARY_NAMESPACE}\n")
 
-    set(${out_header} "${generated_binary_header}" PARENT_SCOPE)
+    # Preserve timestamps on unchanged headers to avoid a full Compact engine relink.
+    set(header "${BINARY_OUTPUT_DIR}/${BINARY_HEADER_NAME}")
+    file(COPY_FILE "${generated_binary_header}" "${header}" ONLY_IF_DIFFERENT)
+    file(REMOVE "${generated_binary_header}")
+    set(${out_header} "${header}" PARENT_SCOPE)
 endfunction()

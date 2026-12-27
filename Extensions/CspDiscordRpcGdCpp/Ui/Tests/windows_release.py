@@ -13,6 +13,7 @@ import time
 EXT = Path(__file__).resolve().parents[2]
 MIB = 1024**2
 EXE = "CspDiscordRpcGd.exe"
+CONSOLE = "CspDiscordRpcGd.console.exe"
 DLL = "CspDiscordRpcGdCpp.windows.release.x86_64.dll"
 user = win.WinDLL("user32", use_last_error=True)
 kernel = win.WinDLL("kernel32", use_last_error=True)
@@ -109,13 +110,15 @@ def exercise_race(folder):
 
 
 def run(args, folder):
-    for binary in (EXE, DLL):
+    # Exercise the static executable in isolation even if the source folder contains an old DLL.
+    binaries = (EXE,) if args.single_file else (EXE, DLL)
+    for binary in binaries:
         shutil.copy2(args.release / binary, folder)
     settings = {"InterfaceLocale": args.locale, "SmallImageText": "測試 🎨", "DiscordRichPresenceEnabled": False,
                 "CloseAction": 0 if args.singleton else 1}
     config = folder / "Settings.json"
     config.write_text(json.dumps(settings, ensure_ascii=False), encoding="utf-8")
-    print("MiB", {name: round((folder / name).stat().st_size / MIB, 3) for name in (EXE, DLL)})
+    print("MiB", {name: round((folder / name).stat().st_size / MIB, 3) for name in binaries})
     if args.singleton:
         exercise_race(folder)
     for i in range(args.runs):
@@ -136,6 +139,13 @@ def run(args, folder):
         for key, value in settings.items():
             assert restored.get(key) == value, f"changed on run {i}: {key}"
         assert "Button1Label" in restored
+    if args.console:
+        # Test the launcher after the standalone runs so it cannot mask a dependency.
+        shutil.copy2(args.release / CONSOLE, folder)
+        result = subprocess.run([str(folder / CONSOLE), "--headless", "--quit-after", "3"],
+                                cwd=folder, capture_output=True, timeout=20, check=True)
+        assert b"Godot Engine" in result.stdout, (result.stdout, result.stderr)
+        print("PASS console launcher forwarded engine output", flush=True)
 
 
 if __name__ == "__main__":
@@ -144,6 +154,8 @@ if __name__ == "__main__":
     parser.add_argument("--runs", type=int, default=2)
     parser.add_argument("--locale", default="zh_TW")
     parser.add_argument("--singleton", action="store_true")
+    parser.add_argument("--single-file", action="store_true", help="Run a Compact export without a release DLL")
+    parser.add_argument("--console", action="store_true", help="Check console output through the terminal launcher")
     parser.add_argument("extra", nargs="*")
     options = parser.parse_args()
     with tempfile.TemporaryDirectory(dir=EXT / "Build") as tmp:

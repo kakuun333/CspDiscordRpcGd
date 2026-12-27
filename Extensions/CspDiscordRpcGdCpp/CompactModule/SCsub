@@ -1,0 +1,9 @@
+from pathlib import Path
+
+Import("env", "env_modules")
+
+env_modules.add_source_files(env.modules_sources, "register_types.cpp")
+archives = Path(env.File("libraries.txt").abspath).read_text(encoding="utf-8").splitlines()
+env.Prepend(LIBS=[env.File(path) for path in archives])
+if env["platform"] == "linuxbsd":
+    env.ParseConfig("pkg-config --libs libsystemd x11")
