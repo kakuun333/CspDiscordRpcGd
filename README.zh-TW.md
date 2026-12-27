@@ -41,7 +41,7 @@
   - 簡體中文
 
 - 支援選擇 Original 或 Version 5.0 圖示當作你的 Discord Rich Presence 的大圖示（顯示於 Large Image Key）
-<img src="https://github.com/kakuun333/CspDiscordRpcGd/raw/assets/Images/CspIconOption.png">
+  <img src="https://github.com/kakuun333/CspDiscordRpcGd/raw/assets/Images/CspIconOption.png">
 
 - 支援 Discord Rich Presence 按鈕
 > [!WARNING]

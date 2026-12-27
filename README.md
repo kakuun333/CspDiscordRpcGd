@@ -44,7 +44,7 @@
 
 - Switch between Original and Version 5.0 CSP icons for your Discord Rich Presence. (displayed as the Large Image Key)
 
-<img src="https://github.com/kakuun333/CspDiscordRpcGd/raw/assets/Images/CspIconOption.png">
+  <img src="https://github.com/kakuun333/CspDiscordRpcGd/raw/assets/Images/CspIconOption.png">
 
 - Supports Discord Rich Presence buttons
 
